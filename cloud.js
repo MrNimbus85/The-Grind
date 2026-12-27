@@ -26,12 +26,15 @@ window.claude={use:async k=>({db:{collection},user:{id:async()=>{await isOpen;re
 const url64=b=>V.b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),rnd=()=>url64(crypto.getRandomValues(new Uint8Array(32)));
 async function signIn(silent){const verifier=rnd(),state=rnd();await put('login',{verifier,state,silent:!!silent});
   const q=new URLSearchParams({client_id:client,response_type:'code',redirect_uri:HOME,scope:SCOPE,state,code_challenge_method:'S256',code_challenge:url64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))),...(silent?{prompt:'none'}:{})});location.assign(LOGIN+'authorize?'+q)}
-async function tokens(p){const r=await fetch(LOGIN+'token',{method:'POST',body:new URLSearchParams({client_id:client,scope:SCOPE,...p})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'sign-in'),{signin:r.status<500});
+async function tokens(p){let r;
+  for(let n=0;;n++)try{r=await fetch(LOGIN+'token',{method:'POST',body:new URLSearchParams({client_id:client,scope:SCOPE,...p})});break}catch(e){if(n===2)throw Object.assign(new Error('network'),{network:true});await new Promise(w=>setTimeout(w,1200*(n+1)))}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'sign-in'),{signin:r.status<500,status:r.status,why:String(j.error_description||'').split(/Trace ID|\r?\n/)[0].trim().slice(0,300)});
   token={access:j.access_token,until:Date.now()+(j.expires_in-120)*1000,refresh:j.refresh_token||token?.refresh};await put('token',token)}
 async function fromLogin(){ // back from Microsoft's page
   const q=new URLSearchParams(location.search);if(!q.get('state'))return'';const l=await get('login');await put('login');history.replaceState(null,'',HOME);
   if(!l||l.state!==q.get('state'))return'';if(q.get('error'))return l.silent?'silent':q.get('error')==='access_denied'?'':"Microsoft didn't complete the sign-in. "+(q.get('error_description')||q.get('error')).split(/Trace ID|\r?\n/)[0];
-  try{await tokens({grant_type:'authorization_code',code:q.get('code'),redirect_uri:HOME,code_verifier:l.verifier});return''}catch(e){return"Microsoft's sign-in couldn't be finished. "+(e.message==='invalid_request'||e.message==='invalid_client'?'Check that the app was registered as a "Single-page application".':'Try again.')}
+  try{await tokens({grant_type:'authorization_code',code:q.get('code'),redirect_uri:HOME,code_verifier:l.verifier});return''}catch(e){console.warn(e);if(e.network)return"This browser couldn't reach Microsoft to finish signing in. An ad or tracker blocker, a VPN or a company network can cause that. Allow login.microsoftonline.com, or use another browser.";
+    return"Microsoft's sign-in couldn't be finished. "+(/AADSTS9002326|AADSTS9002325/.test(e.why)?'In the app registration, the address must be listed under "Single-page application". ':'')+`Microsoft's reason: ${e.why||'none given'} (${e.message}, ${e.status})`}
 }
 async function graph(path,o={},again=true){if(!token)throw Object.assign(new Error('no token'),{signin:true});if(Date.now()>token.until)await tokens({grant_type:'refresh_token',refresh_token:token.refresh});
   const r=await fetch(GRAPH+path,{...o,headers:{...o.headers,Authorization:'Bearer '+token.access}});if(r.status===401&&again){token.until=0;return graph(path,o,false)}if(r.status===401)throw Object.assign(new Error('signed out'),{signin:true});return r}
