@@ -31,7 +31,7 @@ input,select{min-height:44px;max-width:100%;border:1px solid var(--line);border-
 <div id="side">
   <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4bb0ff"/><stop offset="1" stop-color="#0a55d0"/></linearGradient></defs><path fill="url(#bl)" d="M0 0h256v256H0z"/><circle cx="154" cy="146" r="66" fill="none" stroke="#fff" stroke-width="34"/><circle cx="154" cy="146" r="15" fill="#fff"/><path d="M62 92 32 74M80 62 60 34M54 126l-32-4" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>The Grind</div>
   <div class="bar"><label class="sr" for="q">Search everything</label><input id="q" type="search" placeholder="Search" autocomplete="off"><button id="sync" hidden></button></div>
-  <nav class="tabs" aria-label="Sections"><button id="tabj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg><span>Journal<span class="wide"> and tasks</span></span></button><button id="tabt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.8-5.2"/></svg><span>Tasks</span></button><button id="tabi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17h6M10 20.5h4M8.8 14.5A6 6 0 1 1 15.200 14.500c-.6.6-.9 1.400-.9 2.500H9.700c0-1.100-.3-1.900-.9-2.500z"/></svg><span>Ideas</span></button><button id="tabb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="6" width="17" height="13" rx="3"/><path d="M3.500 10.500h17M15.500 15h2"/></svg><span>Money</span></button><button id="tabm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8M8 7v10M16 7v10M5 9v6M19 9v6M2.800 12H5M19 12h2.200"/></svg><span>Gym</span></button><button id="more" aria-expanded="false" aria-controls="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>More</span></button><div id="extra"><button id="tabc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/></svg><span>Calendar</span></button><button id="tabp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg><span>Home projects</span></button><button id="tabg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/></svg><span>Goals</span></button><div class="tools"><button id="export" hidden>Back up</button><button id="device" onclick="grindMenu()">Device</button><button id="install" hidden>Install app</button></div></div></nav>
+  <nav class="tabs" aria-label="Sections"><button id="tabj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg><span>Journal<span class="wide"> and tasks</span></span></button><button id="tabt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.8-5.2"/></svg><span>Tasks</span></button><button id="tabi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17h6M10 20.5h4M8.8 14.5A6 6 0 1 1 15.200 14.500c-.6.6-.9 1.400-.9 2.500H9.700c0-1.100-.3-1.900-.9-2.500z"/></svg><span>Ideas</span></button><button id="tabb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="6" width="17" height="13" rx="3"/><path d="M3.500 10.500h17M15.500 15h2"/></svg><span>Money</span></button><button id="tabm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"/><path d="M8 12.500h2l1.300-2.500 1.700 4.500 1-2h2"/></svg><span>Health</span></button><button id="more" aria-expanded="false" aria-controls="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span>More</span></button><div id="extra"><button id="tabc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/></svg><span>Calendar</span></button><button id="tabp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg><span>Home projects</span></button><button id="tabg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/></svg><span>Goals</span></button><div class="tools"><button id="export" hidden>Back up</button><button id="device" onclick="grindMenu()">Device</button><button id="install" hidden>Install app</button></div></div></nav>
 </div>
 <style>
 body{flex-direction:row}
@@ -198,7 +198,7 @@ const saving={},timers={};
 /* ---------- header ---------- */
 function drawHead(){
   const t=today();
-  $('title').textContent=view==='projects'?'Home projects':view==='goals'?'Goals':view==='budgets'?'Money':view==='gym'?'Gym':view==='ideas'?'Ideas':view==='calendar'?fmt(calMonth+'-01',{month:'long',year:'numeric'}):fmt(day,{weekday:'long',day:'numeric',month:'long'})+(day.slice(0,4)===t.slice(0,4)?'':' '+day.slice(0,4));
+  $('title').textContent=view==='projects'?'Home projects':view==='goals'?'Goals':view==='budgets'?'Money':view==='gym'?'Health':view==='ideas'?'Ideas':view==='calendar'?fmt(calMonth+'-01',{month:'long',year:'numeric'}):fmt(day,{weekday:'long',day:'numeric',month:'long'})+(day.slice(0,4)===t.slice(0,4)?'':' '+day.slice(0,4));
   const n=tasks.filter(x=>x.done===t).length;
   $('done').textContent=!tReady?' ':n?`${n} ${n===1?'task':'tasks'} finished today`:'Nothing finished yet today';
   const mon=shift(day,-((parse(day).getDay()+6)%7)),f=document.activeElement?.id;
@@ -322,11 +322,12 @@ function taskForm(id,link,d){
 function meter(ts){const n=ts.filter(t=>t.done).length;const m=el('div',{className:'meter'},el('i'));m.firstChild.style.width=(ts.length?n/ts.length*100:0)+'%';m.setAttribute('aria-hidden','true');return[m,el('span',{textContent:ts.length?`${n} of ${ts.length} ${ts.length===1?'task':'tasks'} done`:'No tasks linked yet'})]}
 function card(kind,x){
   const ts=tasksOf(kind,x),next=ts.filter(t=>!t.done).sort(byDue)[0],goal=kind==='projects'&&P.goals.find(g=>g.id===x.goal),n=kind==='goals'?P.projects.filter(p=>p.goal===x.id).length:0;
-  const sub=[n?`${n} ${n===1?'project':'projects'}`:'',goal?'towards '+goal.title:'',x.due?'by '+fmt(x.due,{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(', ');
-  const dn=ts.filter(t=>t.done).length,art=el('div',{className:'art',ariaHidden:'true',textContent:x.done?'Done':ts.length?Math.round(dn/ts.length*100)+'%':[...x.title.trim()][0]?.toUpperCase()||''});art.dataset.n=[...x.id].reduce((a,c)=>a+c.charCodeAt(0),0)%5;
+  const sub=[kind==='goals'&&x.track&&view!=='gym'?'Health':'',n?`${n} ${n===1?'project':'projects'}`:'',goal?'towards '+goal.title:'',x.due?'by '+fmt(x.due,{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(', ');
+  const fo=kind==='goals'?follow(x):null,dn=ts.filter(t=>t.done).length,art=el('div',{className:'art',ariaHidden:'true',textContent:x.done?'Done':fo?fo.pct+'%':ts.length?Math.round(dn/ts.length*100)+'%':[...x.title.trim()][0]?.toUpperCase()||''});art.dataset.n=[...x.id].reduce((a,c)=>a+c.charCodeAt(0),0)%5;
   const b=el('button',{id:'c'+x.id,className:'card',onclick:()=>show(kind,x.id)},art,el('strong',{textContent:x.title}));
-  if(sub)b.append(el('small',{textContent:sub}));b.append(...meter(ts));
-  if(!x.done)b.append(el('span',{className:next?'':'stuck',textContent:next?'Next: '+next.title:'Needs a next step'}));
+  if(sub)b.append(el('small',{textContent:sub}));if(fo)b.append(el('span',{textContent:fo.text}));if(!fo||ts.length)b.append(...meter(ts));
+  if(!x.done&&fo?.reached)b.append(el('span',{style:'color:var(--link);font-weight:600',textContent:'Reached. Open it to mark it complete'}));
+  else if(!x.done&&(!fo||next))b.append(el('span',{className:next?'':'stuck',textContent:next?'Next: '+next.title:'Needs a next step'}));
   if(kind==='projects'){const m=potText('p:'+x.id);if(m)b.append(el('span',{className:m.over?'stuck':'',textContent:m.text}))}
   return b;
 }
@@ -337,14 +338,52 @@ function fields(kind,x,pre){
     f.goal=el('select',{id:pre+'goal'},el('option',{value:'',textContent:'No goal'}),...P.goals.filter(g=>!g.done||g.id===x.goal).map(g=>el('option',{value:g.id,textContent:g.title})));f.goal.value=P.goals.some(g=>g.id===x.goal)?x.goal:'';
     out.push(lab('Goal it feeds',f.goal));
   }
+  if(kind==='goals'){
+    f.track=el('select',{id:pre+'track'},...TRACKS.map(([v,t])=>el('option',{value:v,textContent:t})));f.track.value=$(pre+'track')?.value??(x.track||(view==='gym'?'weight':''));
+    const done=[...new Set(finished().flatMap(w=>w.items.map(i=>i.name)))],rest=LIFTS.filter(l=>!done.some(d=>lkey(d)===lkey(l))),og=(t,l)=>l.length?[el('optgroup',{label:t},...l.map(n=>el('option',{value:n,textContent:n})))]:[];
+    f.lift=el('select',{id:pre+'lift'},...og('Done before',done),...og('Others',rest));if(x.lift){if(![...f.lift.options].some(o=>o.value===x.lift))f.lift.append(el('option',{value:x.lift,textContent:x.lift}));f.lift.value=x.lift}
+    f.target=el('input',{id:pre+'target',className:'money',inputMode:'decimal',maxLength:6,autocomplete:'off',value:x.target||''});
+    const word=el('span'),l=lab('Exercise',f.lift),t=el('label',{},word,f.target),fit=()=>{const v=f.track.value;l.hidden=v!=='lift';t.hidden=!['weight','lift','week'].includes(v);word.textContent=v==='week'?'Workouts a week':'Target (kg)'};f.track.onchange=fit;fit();out.push(lab('What it follows',f.track),l,t);
+  }
   f.due=el('input',{id:pre+'due',type:'date',value:x.due||''});out.push(lab('Target date',f.due));
   return{out,read:()=>Object.fromEntries(Object.entries(f).map(([k,e])=>[k,e.value.trim()])),f};
 }
+/* Health goals are ordinary goals that follow something logged under Health. track: '' none, 'health' by hand, 'weight', 'lift' or 'week'. start is where it stood when the goal was set. */
+const TRACKS=[['','Nothing to measure'],['weight','Body weight'],['lift','An exercise'],['week','Workouts a week'],['health','Health, ticked off by hand']];
+const weekStart=()=>shift(today(),-((parse(today()).getDay()+6)%7)),bestLift=n=>Math.max(0,...finished().flatMap(w=>w.items.filter(i=>lkey(i.name)===lkey(n)).flatMap(i=>i.sets.map(x=>x.w||0)))),kgNow=()=>[...bodies].sort((a,b)=>b.id.localeCompare(a.id))[0]?.kg||0;
+const measure=(track,lift)=>track==='weight'?kgNow():track==='lift'?bestLift(lift):0;
+const goalName=(t,l,n)=>t==='weight'?`Reach ${kgs(n)}`:t==='lift'?`${l} ${kgs(n)}`:t==='week'?`Train ${n} ${n===1?'time':'times'} a week`:'';
+/* Checks a goal before saving, names it if it has no name, and notes the starting point. */
+function readyGoal(v,F,x={}){
+  if(['weight','lift','week'].includes(v.track)){const n=numOf(v.target,v.track==='week'),ok=v.track==='weight'?n>=30&&n<=400:v.track==='lift'?n>0&&n<=700:n>=1&&n<=14;if(!ok){toast(v.track==='week'?'Enter how many workouts a week, from 1 to 14':v.track==='weight'?'Enter a target weight in kg, such as 85':'Enter the weight you want to lift, in kg');F.f.target.focus();return null}
+    v.target=String(n);if(v.track!=='lift')v.lift='';if(!v.title||(x.id&&v.title===x.title&&x.title===goalName(x.track,x.lift,Number(x.target))))v.title=goalName(v.track,v.lift,n);
+    v.start=x.start&&x.track===v.track&&x.lift===v.lift?x.start:String(measure(v.track,v.lift)||'')}else{v.lift=v.target=v.start=''}
+  if(!v.title){F.f.title.focus();return null}return v;
+}
+/* How far a measured goal is: {pct,text,reached}, or null for goals without a number. */
+function follow(g){
+  const t=Number(g.target),clamp=p=>Math.max(0,Math.min(100,Math.round(p*100)));if(!t)return null;
+  if(g.track==='week'){const mon=weekStart(),n=m=>finished().filter(w=>w.date>=m&&w.date<shift(m,7)).length,now=n(mon),was=[1,2,3,4].filter(k=>n(shift(mon,-7*k))>=t).length;return{pct:clamp(now/t),text:`${now} of ${t} this week. Made it in ${was} of the last 4 weeks`,reached:false}}
+  if(g.track==='weight'){const now=kgNow();if(!now)return{pct:0,text:'Log your weight to start following this',reached:false};const s=Number(g.start)||now,down=s>t,left=down?now-t:t-now,hit=s===t?now===t:left<=0;return{pct:hit?100:clamp((s-now)/(s-t)),text:hit?`${kgs(now)}, target reached`:`${kgs(now)} now, ${kgs(Math.abs(left))} to ${down?'lose':'gain'}`,reached:hit}}
+  if(g.track==='lift'){const now=bestLift(g.lift),s=Number(g.start)||0,hit=now>=t;return{pct:hit?100:clamp((now-s)/(t-s||1)),text:hit?`Best ${kgs(now)}, target reached`:now?`Best ${kgs(now)}, ${kgs(t-now)} to go`:`No ${g.lift.toLowerCase()} logged yet`,reached:hit}}
+  return null;
+}
+const healthGoals=()=>P.goals.filter(g=>g.track);
+function healthGoalsView(){
+  if(!up.goals)return[empty('Loading')];
+  const F=fields('goals',{},'h'),all=healthGoals(),live=all.filter(g=>!g.done).sort(byDue),fin=all.filter(g=>g.done),out=[el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=readyGoal(F.read(),F);if(!v)return;F.f.title.value='';F.f.target.value='';F.f.due.value='';v.track||='health';C.goals.add({...v,note:'',done:'',created:new Date().toISOString()}).catch(fail);toast('Added here and under Goals')}},...F.out,el('button',{className:'main',textContent:'Add goal'}))];
+  out[0].querySelector('#htrack option[value=""]')?.remove();if(F.f.title)F.f.title.placeholder='Name (optional if it has a number)';
+  out.push(...(live.length?[el('div',{className:'album'},...live.map(g=>card('goals',g)))]:[empty('Set a goal for your weight, a lift or how often you train. It follows what you log, and shows under Goals too.')]));
+  if(fin.length){const o=$('itembox').querySelector('details:not(form details)')?.open;out.push(el('details',{open:!!o},el('summary',{textContent:`Completed (${fin.length})`}),el('div',{className:'album'},...fin.map(g=>card('goals',g)))))}
+  return out;
+}
+/* One line about a goal, for the page where its numbers are logged. */
+const goalLine=g=>{const f=follow(g);return el('button',{id:'gl'+g.id,className:'card',style:'margin:14px 0',onclick:()=>show('goals',g.id)},el('strong',{textContent:g.title}),(()=>{const m=el('div',{className:'meter'},el('i'));m.firstChild.style.width=f.pct+'%';m.setAttribute('aria-hidden','true');return m})(),el('small',{textContent:f.text}))};
 function drawItems(){
   const kind=view,one=kind==='projects'?'project':'goal',x=sel&&P[kind].find(y=>y.id===sel);
   if(x)return drawItem(kind,one,x);
   const F=fields(kind,{},'i'),all=P[kind],inArea=all,live=inArea.filter(y=>!y.done).sort(byDue),fin=inArea.filter(y=>y.done).sort((a,b)=>b.done.localeCompare(a.done)),out=[];
-  out.push(el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=F.read();if(!v.title)return F.f.title.focus();if(!up[kind])return toast('Still connecting. Try again in a moment.');F.f.title.value='';F.f.due.value='';if(F.f.goal)F.f.goal.value='';C[kind].add({...v,note:'',done:'',created:new Date().toISOString()}).catch(fail);$('inew')?.focus()}},...F.out,el('button',{className:'main',textContent:'Add '+one})));
+  out.push(el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=kind==='goals'?readyGoal(F.read(),F):F.read();if(!v)return;if(!v.title)return F.f.title.focus();if(!up[kind])return toast('Still connecting. Try again in a moment.');F.f.title.value='';F.f.due.value='';if(F.f.goal)F.f.goal.value='';if(F.f.target)F.f.target.value='';C[kind].add({...v,note:'',done:'',created:new Date().toISOString()}).catch(fail);$('inew')?.focus()}},...F.out,el('button',{className:'main',textContent:'Add '+one})));
   out.push(...(live.length?[el('div',{className:'album'},...live.map(y=>card(kind,y)))]:[empty(!up[kind]?'Loading':fin.length||all.length?`No open ${kind} here.`:kind==='projects'?'Add your first home project, then link tasks to it.':'Set your first goal, then point projects and tasks at it.')]));
   if(fin.length){const o=$('itembox').querySelector('details')?.open;out.push(el('details',{open:!!o},el('summary',{textContent:`Completed (${fin.length})`}),el('div',{className:'album'},...fin.map(y=>card(kind,y)))))}
   paint($('itembox'),out);
@@ -354,14 +393,16 @@ function drawItem(kind,one,x){
   const save=p=>C[kind].doc(x.id).update(p).catch(fail);
   if(fixing){
     const F=fields(kind,x,'x'+x.id),note=el('textarea',{id:'xnote'+x.id,value:x.note,maxLength:5000,placeholder:kind==='goals'?'Why it matters':'Notes',ariaLabel:'Notes'}),stop=()=>{fixing=false;draw()};
-    out.push(el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=F.read();if(!v.title)return F.f.title.focus();save({...v,note:note.value.trim()});stop()}},...F.out,note,el('button',{className:'main',textContent:'Save'}),el('button',{type:'button',textContent:'Cancel',onclick:stop}),
+    out.push(el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=kind==='goals'?readyGoal(F.read(),F,x):F.read();if(!v)return;if(!v.title)return F.f.title.focus();save({...v,note:note.value.trim()});stop()}},...F.out,note,el('button',{className:'main',textContent:'Save'}),el('button',{type:'button',textContent:'Cancel',onclick:stop}),
       el('button',{type:'button',className:'del',textContent:'Delete '+one,onclick(){const{id,...body}=x;show(kind);C[kind].doc(id).delete().then(()=>toast('Deleted. Its tasks are kept.',()=>C[kind].doc(id).set(body).catch(fail)),fail)}})));
   }else{
     const goal=kind==='projects'&&P.goals.find(g=>g.id===x.goal),sub=[x.due?'by '+fmt(x.due,{day:'numeric',month:'long',year:'numeric'}):'',x.done?'completed '+dueText(x.done).toLowerCase():''].filter(Boolean).join(', ');
     out.push(el('h2',{textContent:x.title}));if(sub)out.push(el('p',{className:'dim small',textContent:sub}));if(x.note)out.push(el('p',{className:'why',textContent:x.note}));
     out.push(el('div',{className:'chips'},el('button',{id:'fix',textContent:'Edit',onclick(){fixing=true;draw();$('x'+x.id+'new')?.focus()}}),el('button',{id:'fin',textContent:x.done?'Reopen':'Mark complete',onclick(){const was=x.done;save({done:was?'':today()});if(!was)toast('Completed',()=>save({done:''}))}}),...(goal?[el('button',{id:'tog',textContent:'Goal: '+goal.title,onclick:()=>show('goals',goal.id)})]:[])));
   }
-  out.push(...meter(ts).map(e=>(e.classList.add('small'),e)));
+  const fo=kind==='goals'?follow(x):null;if(fo){const m=el('div',{className:'meter'},el('i'));m.firstChild.style.width=fo.pct+'%';m.setAttribute('aria-hidden','true');out.push(figure(fo.pct+'%',fo.text+(x.start&&x.track!=='week'?`. Started at ${kgs(x.start)}, target ${kgs(x.target)}`:'')),m)}
+  if(kind==='goals'&&x.track)out.push(el('div',{className:'chips',style:'margin:10px 0'},el('button',{id:'tohealth',textContent:x.track==='weight'?'Log your weight':x.track==='lift'?'See your progress':x.track==='week'?'Start a workout':'Open Health',onclick(){if(x.track==='lift')lift=lkey(x.lift);show('gym',x.track==='weight'?'body':x.track==='lift'?'progress':x.track==='week'?'train':'goals')}})));
+  if(!fo||ts.length)out.push(...meter(ts).map(e=>(e.classList.add('small'),e)));
   if(kind==='projects'){const m=potText(own);out.push(el('div',{className:'chips'},el('button',{id:'bud',className:m?.over?'over':'',textContent:m?'Budget: '+m.text:'Set a budget',onclick:()=>show('budgets',own)})))}
   if(kind==='goals'){const ps=P.projects.filter(p=>p.goal===x.id).sort(byDue);out.push(el('h3',{textContent:'Home projects feeding this goal'}),...(ps.length?[el('div',{className:'album'},...ps.map(p=>card('projects',p)))]:[empty('None yet. Pick this goal when you add or edit a project.')]))}
   out.push(el('h3',{textContent:'Tasks'}),taskForm('q'+x.id,own,''));
@@ -1066,7 +1107,7 @@ function drawCalendar(){
   const bar=el('div',{className:'chips'},el('button',{id:'calp',textContent:'‹',ariaLabel:'Previous month',onclick:()=>go(-1)}),el('button',{id:'calt',textContent:'Today',onclick:()=>pickDay(today())}),el('button',{id:'caln',textContent:'›',ariaLabel:'Next month',onclick:()=>go(1)}),chip('calk','Tasks',showTasks,v=>showTasks=v),chip('calw','Journal',showWords,v=>showWords=v));
   const cell=i=>{
     const d=shift(from,i),x=dayThings(d),n=parse(d).getDate(),b=el('button',{id:'cal'+d,className:(d.startsWith(calMonth)?'':'off ')+(d===t?'now':''),tabIndex:d===calDay?0:-1,onclick:()=>pickDay(d,true),onkeydown(e){const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(m){e.preventDefault();pickDay(shift(d,m),true)}}},el('b',{textContent:n}));
-    const lines=[...(x.words?[['wrote',x.words.split('\n').find(l=>l.trim())]]:[]),...x.aims.map(([,a])=>['aim','Target: '+a.title]),...x.gym.map(w=>['gym','Gym: '+w.name]),...x.open.map(k=>[x.late?'late':'',k.title]),...x.fin.map(k=>['fin',k.title])],room=lines.length>3?2:3;
+    const lines=[...(x.words?[['wrote',x.words.split('\n').find(l=>l.trim())]]:[]),...x.aims.map(([,a])=>['aim','Target: '+a.title]),...x.gym.map(w=>['gym','Workout: '+w.name]),...x.open.map(k=>[x.late?'late':'',k.title]),...x.fin.map(k=>['fin',k.title])],room=lines.length>3?2:3;
     for(const[c,w]of lines.slice(0,room))b.append(el('i',{className:c,textContent:w}));if(lines.length>room)b.append(el('span',{className:'more dim',textContent:`${lines.length-room} more`}));
     const say=[x.words&&'journal entry',x.open.length&&`${x.open.length} ${x.late?'overdue':'due'}`,x.fin.length&&`${x.fin.length} finished`,x.gym.length&&'workout',x.aims.length&&`${x.aims.length} ${x.aims.length===1?'target':'targets'}`].filter(Boolean);
     b.setAttribute('aria-label',fmt(d,{weekday:'long',day:'numeric',month:'long'})+(say.length?', '+say.join(', '):''));b.setAttribute('aria-pressed',d===calDay);return b};
@@ -1080,7 +1121,7 @@ function drawCalendar(){
     const loose=tasks.filter(k=>!k.done&&!k.due).length;if(loose)side.push(el('p',{className:'small dim',textContent:`${loose} ${loose===1?'task has':'tasks have'} no date, so ${loose===1?"it isn't":"they aren't"} on the calendar.`}));
   }
   const mark=(c,t)=>{const i=el('i');i.style.background=`var(--${c})`;return el('span',{},i,t)};
-  paint($('itembox'),[bar,el('div',{className:'key calkey'},mark('in','Journal'),mark('line','Due'),mark('hot','Overdue'),mark('soft','Finished'),mark('ink','Target'),mark('out','Gym')),el('div',{className:'cal'},el('div',{className:'grid',role:'group',ariaLabel:'Days'},...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>el('span',{textContent:w})),...Array.from({length:weeks*7},(_,i)=>cell(i))),el('div',{},...side))]);
+  paint($('itembox'),[bar,el('div',{className:'key calkey'},mark('in','Journal'),mark('line','Due'),mark('hot','Overdue'),mark('soft','Finished'),mark('ink','Target'),mark('out','Workout')),el('div',{className:'cal'},el('div',{className:'grid',role:'group',ariaLabel:'Days'},...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>el('span',{textContent:w})),...Array.from({length:weeks*7},(_,i)=>cell(i))),el('div',{},...side))]);
 }
 const go2=d=>{go(d);$('text').focus()};
 
@@ -1193,6 +1234,7 @@ function trainView(){
       el('div',{className:'chips'},el('button',{id:'wfin',className:'main',textContent:'Finish workout',onclick:finish}),el('button',{id:'wdrop',className:'del',textContent:'Discard',onclick(){clearTimeout(edT);edDirty=false;const x=structuredClone(ed);ed=null;restEnd=0;stayOn(false);drop('workouts',x,'Workout discarded')}}))]}
   const done=finished(),wk=shift(today(),-((parse(today()).getDay()+6)%7)),week=done.filter(x=>x.date>=wk),btn=(id,t,sub,f,main)=>el('button',{id,className:main?'main':'',onclick:f},t,el('small',{textContent:sub}));
   const out=[figure(week.length?`${week.length} ${week.length===1?'workout':'workouts'} this week`:'No workouts yet this week',week.length?big(week.reduce((a,x)=>a+volume(x),0))+' kg lifted since Monday':done.length?'Last one: '+done[0].name+', '+dueText(done[0].date).toLowerCase():'Pick a plan or start empty, then log each set as you go')];
+  out.push(...healthGoals().filter(g=>!g.done&&g.track==='week').map(goalLine));
   out.push(el('h3',{textContent:'Start a workout'}),el('div',{className:'go'},...[...plans].sort((a,b)=>a.name.localeCompare(b.name)).map(q=>{const l=done.find(x=>x.name===q.name);return btn('st'+q.id,q.name,l?'last done '+dueText(l.date).toLowerCase():'not done yet',()=>begin(q.name,q.items.map(i=>[i.name,i.sets,i.reps])),true)}),
     ...(done[0]?[btn('strep','Repeat last',done[0].name,()=>begin(done[0].name,done[0].items.map(i=>[i.name,i.sets.length])))]:[]),btn('stnew','Empty workout','add exercises as you go',()=>begin('Workout',[]))));
   if(!plans.length)out.push(el('p',{},'Want a plan to follow? ',el('button',{id:'toplans',className:'main',textContent:'Set up plans',onclick:()=>show('gym','plans')})));
@@ -1216,10 +1258,11 @@ function progressView(){
   const seen=new Map();for(const w of done)for(const i of w.items){const k=lkey(i.name),x=seen.get(k)||seen.set(k,{name:i.name,days:[]}).get(k);x.days.push({d:w.date,sets:i.sets})}
   if(!seen.has(lift))lift=[...seen].sort((a,b)=>b[1].days.length-a[1].days.length)[0][0];
   const x=seen.get(lift),all=x.days.flatMap(d=>d.sets.map(q=>({...q,d:d.d}))),heavy=all.some(q=>q.w),top=(l,f)=>l.reduce((a,b)=>f(b)>f(a)?b:a),pick=el('select',{id:'lift',onchange(){lift=pick.value;pick._init=pick.value;draw()}},...[...seen].sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,v])=>el('option',{value:k,textContent:v.name})));pick.value=lift;
-  const out=[el('div',{className:'quick',style:'margin-top:14px'},named('Exercise',pick))],tile=(v,l)=>el('div',{},el('strong',{textContent:v}),el('span',{textContent:l})),on=q=>fmt(q.d,{day:'numeric',month:'short',year:'numeric'});
+  const out=[el('div',{className:'quick',style:'margin-top:14px'},named('Exercise',pick))],tile=(v,l)=>el('div',{},el('strong',{textContent:v}),el('span',{textContent:l})),gs=healthGoals().filter(g=>!g.done&&g.track==='lift'&&lkey(g.lift)===lift).map(goalLine),on=q=>fmt(q.d,{day:'numeric',month:'short',year:'numeric'});
   if(heavy){const h=top(all,q=>(q.w||0)*1000+q.r),low=all.filter(q=>q.w&&q.r<=12),e=low.length&&top(low,oneMax),v=top(x.days,d=>d.sets.reduce((a,q)=>a+(q.w||0)*q.r,0));
     out.push(el('div',{className:'tiles'},tile(kgs(h.w),`heaviest, for ${h.r}, ${on(h)}`),...(e?[tile(kgs(Math.round(oneMax(e)*2)/2),`estimated one-rep max, from ${setText(e)}`)]:[]),tile(big(v.sets.reduce((a,q)=>a+(q.w||0)*q.r,0))+' kg','most lifted in one session, '+on(v))))}
   else{const h=top(all,q=>q.r);out.push(el('div',{className:'tiles'},tile(h.r+' reps','most in one set, '+on(h))))}
+  out.push(...gs);
   const pts=[...x.days].reverse().slice(-60).map(d=>{const h=top(d.sets,q=>heavy?(q.w||0)*1000+q.r:q.r);return{d:d.d,v:heavy?h.w||0:h.r,tip:['Best set: '+setText(h)+(heavy?' (kg x reps)':' reps'),'All sets: '+d.sets.map(setText).join(', ')]}});
   out.push(el('h3',{textContent:heavy?'Heaviest set each session (kg)':'Most reps in a set each session'}),pts.length>1?lineChart(pts,v=>String(v)):empty('The chart appears after your second session with this exercise.'));
   const mon=shift(today(),-((parse(today()).getDay()+6)%7)),wks=Array.from({length:12},(_,i)=>shift(mon,-7*(11-i))).map(m=>({m,l:done.filter(w=>w.date>=m&&w.date<shift(m,7))})),sc=scale(0,Math.max(...wks.map(w=>w.l.length)),4);
@@ -1230,6 +1273,7 @@ function bodyView(){
   const l=[...bodies].sort((a,b)=>b.id.localeCompare(a.id)),k=el('input',{id:'bkg',className:'money',inputMode:'decimal',maxLength:6,autocomplete:'off',placeholder:l[0]?String(l[0].kg):'0'}),d=el('input',{id:'bd',type:'date',value:today()}),read=(i)=>{const n=numOf(i.value);if(!(n>=20&&n<=400)){toast('Enter your weight in kg, such as 82.5');i.focus();return 0}return n};
   const out=[];
   if(l.length){const back=l.find(x=>x.id<=shift(l[0].id,-28)),diff=back?+(l[0].kg-back.kg).toFixed(1):0;out.push(figure(kgs(l[0].kg),fmt(l[0].id,{weekday:'long',day:'numeric',month:'long'})+(back?`, ${diff?`${kgs(Math.abs(diff))} ${diff>0?'up':'down'}`:'the same'} since ${fmt(back.id,{day:'numeric',month:'long'})}`:'')))}
+  out.push(...healthGoals().filter(g=>!g.done&&g.track==='weight').map(goalLine));
   out.push(el('form',{className:'quick',onsubmit(e){e.preventDefault();const n=read(k);if(!n)return;if(!up.bodies)return toast('Still connecting. Try again in a moment.');const day=d.value||today();k.value='';d.value=today();C.bodies.doc(day).set({kg:n}).catch(fail)}},named('Weight (kg)',k),named('Date',d),el('button',{className:'main',textContent:'Save weight'})));
   if(l.length>1)out.push(el('h3',{textContent:'Body weight (kg)'}),lineChart(l.slice(0,120).reverse().map(x=>({d:x.id,v:x.kg,tip:[kgs(x.kg)]})),v=>String(v)),el('p',{className:'small dim',textContent:'Day-to-day swings of a kilo or two are normal, so look at the direction over weeks.'}));
   else if(!l.length)out.push(empty('Add your weight now and then to see how it moves over time.'));
@@ -1251,9 +1295,9 @@ function planView(q){
 function drawGym(){
   const at=sel||'train',w=at.startsWith('w:')&&workouts.find(x=>x.id===at.slice(2)&&x.done),q=at.startsWith('p:')&&plans.find(x=>x.id===at.slice(2)),tab=at.startsWith('w:')?'history':at.startsWith('p:')?'plans':at;
   if(tab!=='train')stayOn(false);
-  const out=[el('div',{className:'chips',style:'margin-bottom:14px'},...[['train',active()?'Workout in progress':'Workout'],['history','History'],['progress','Progress'],['body','Body weight'],['plans','Plans']].map(([k,t])=>{const b=el('button',{id:'gy'+k,textContent:t,onclick:()=>show('gym',k)});b.setAttribute('aria-pressed',k===tab);return b}))];
+  const out=[el('div',{className:'chips',style:'margin-bottom:14px'},...[['train',active()?'Workout in progress':'Workout'],['goals','Goals'],['history','History'],['progress','Progress'],['body','Body weight'],['plans','Plans']].map(([k,t])=>{const b=el('button',{id:'gy'+k,textContent:t,onclick:()=>show('gym',k)});b.setAttribute('aria-pressed',k===tab);return b}))];
   if(!up.workouts||!up.plans||!up.bodies)out.push(empty('Loading'));
-  else if(w)out.push(...pastView(w));else if(q)out.push(...planView(q));else if(tab==='progress')out.push(...progressView());else if(tab==='body')out.push(...bodyView());else if(tab==='plans')out.push(...plansView());
+  else if(w)out.push(...pastView(w));else if(q)out.push(...planView(q));else if(tab==='goals')out.push(...healthGoalsView());else if(tab==='progress')out.push(...progressView());else if(tab==='body')out.push(...bodyView());else if(tab==='plans')out.push(...plansView());
   else if(tab==='history'){const l=finished();out.push(...(l.length?l.slice(0,150).map(workoutCard):[empty('No workouts yet.')]));if(l.length>150)out.push(empty('Showing the latest 150. Search finds the rest.'))}
   else out.push(...trainView());
   paint($('itembox'),out);
@@ -1365,12 +1409,12 @@ async function connect(){
   C.bodies.onSnapshot(s=>{bodies=s.docs.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d.id)&&d.data().kg>0).map(d=>({id:d.id,kg:Number(d.data().kg)}));got('bodies',s)},dead);
   C.debts.onSnapshot(s=>{debts=s.docs.map(d=>{const x=d.data();return{id:d.id,title:str(x.title),kind:str(x.kind),balance:num(x.balance),start:num(x.start),pay:num(x.pay),rate:Number.isFinite(x.rate)?x.rate:0,asof:str(x.asof)||'2000-01-01',setAt:str(x.setAt),ukey:str(x.ukey),created:str(x.created)}});got('debts',s)},dead);
   C.spend.onSnapshot(s=>{s.docs.forEach(d=>known.add(d.id));spend=s.docs.flatMap(d=>Object.entries(d.data().items||{}).filter(([,x])=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)).map(([id,x])=>({id,pot:str(x.pot),what:str(x.what),amount:num(x.amount),cat:str(x.cat),date:x.date,bank:str(x.bank),was:str(x.was),created:str(x.created)})));got('spend',s)},dead);
-  for(const k of['projects','goals'])C[k].onSnapshot(s=>{P[k]=s.docs.map(d=>{const x=d.data(),o={id:d.id};for(const f of['title','note','due','done','created',...(k==='projects'?['goal']:[])])o[f]=String(x[f]??'');return o});
+  for(const k of['projects','goals'])C[k].onSnapshot(s=>{P[k]=s.docs.map(d=>{const x=d.data(),o={id:d.id};for(const f of['title','note','due','done','created',...(k==='projects'?['goal']:['track','lift','target','start'])])o[f]=String(x[f]??'');return o});
     if(!s.metadata.fromCache&&!up[k]){up[k]=true;live()}
     const l=$('link'),v=l.value||l.dataset.want||'';fillLinks(l,v);if(l.value)delete l.dataset.want;draw()},dead);
 }
 function planText(){return'\n\n## Bank balances\n\n'+accounts.map(a=>`- ${a.bank}: ${rand(balNow(a))} now, set at ${rand(a.balance)} on ${a.asof}`).join('\n')+'\n\n## Commitments\n\n'+fixed.map(f=>`- ${f.title}: ${rand(f.amount)}, ${f.every==='month'?'every month on day '+f.day:f.every==='year'?'every year in '+fmt(f.from+'-01',{month:'long'}):'once in '+f.from}${f.then!=null?`, ${rand(f.then)} from ${f.thenFrom}`:''}${f.until?', until '+f.until:''} (${f.group})`).join('\n')}
-function gymText(){return'\n\n## Gym\n\n'+finished().map(w=>`- ${w.date}, ${w.name}: ${w.items.map(i=>`${i.name} ${i.sets.map(setText).join(', ')}`).join('; ')}${w.note?' ('+w.note.replace(/\n/g,' ')+')':''}`).join('\n')+'\n\n## Body weight\n\n'+[...bodies].sort((a,b)=>b.id.localeCompare(a.id)).map(x=>`- ${x.id}: ${kgs(x.kg)}`).join('\n')}
+function gymText(){return'\n\n## Health\n\n'+finished().map(w=>`- ${w.date}, ${w.name}: ${w.items.map(i=>`${i.name} ${i.sets.map(setText).join(', ')}`).join('; ')}${w.note?' ('+w.note.replace(/\n/g,' ')+')':''}`).join('\n')+'\n\n## Body weight\n\n'+[...bodies].sort((a,b)=>b.id.localeCompare(a.id)).map(x=>`- ${x.id}: ${kgs(x.kg)}`).join('\n')}
 function budgetText(){
   const pots=[['income','Income'],['move','Between my own banks, not counted'],...debts.map(d=>['d:'+d.id,`Debt: ${d.title}, ${rand(owed(d))} owed at ${d.rate}%, ${rand(d.pay)} a month`]),['month','Monthly budget'],...P.projects.map(p=>['p:'+p.id,'Budget: '+p.title]),['wish','Wish list']],cat=x=>lines.find(l=>l.id===x.cat)?.name||'No category';
   for(const k of new Set([...spend,...lines].map(x=>x.pot)))if(k!=='plan'&&!pots.some(p=>p[0]===k))pots.push([k,k.startsWith('d:')?'Debt: deleted':'Budget: deleted project']);
@@ -1380,7 +1424,7 @@ async function extras(){
   claude.use('sample').then(f=>ask=f).catch(console.error);
   const dl=await claude.use('downloads');
   if(dl){$('export').hidden=false;$('export').onclick=async()=>{if(!ready||!tReady)return toast('Still loading. Try again in a moment.');
-    const days=Object.keys(entries).filter(d=>textOf(d).trim()).sort(),md='# The Grind\n\n## Tasks\n\n'+tasks.map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (due '+x.due+')':''}${x.done?' (finished '+x.done+')':''}${find(x.link)?' (for '+find(x.link).title+')':''}`).join('\n')+['goals','projects'].map(k=>`\n\n## ${k==='goals'?'Goals':'Home projects'}\n\n`+P[k].map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (by '+x.due+')':''}${P.goals.find(g=>g.id===x.goal)?' (towards '+P.goals.find(g=>g.id===x.goal).title+')':''}${x.note?'\n  '+x.note.replace(/\n/g,'\n  '):''}`).join('\n')).join('')+budgetText()+planText()+gymText()+ideaText()+'\n\n## Journal\n\n'+days.map(d=>`### ${d}\n\n${textOf(d)}`).join('\n\n')+'\n';
+    const days=Object.keys(entries).filter(d=>textOf(d).trim()).sort(),md='# The Grind\n\n## Tasks\n\n'+tasks.map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (due '+x.due+')':''}${x.done?' (finished '+x.done+')':''}${find(x.link)?' (for '+find(x.link).title+')':''}`).join('\n')+['goals','projects'].map(k=>`\n\n## ${k==='goals'?'Goals':'Home projects'}\n\n`+P[k].map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (by '+x.due+')':''}${x.track&&follow(x)?' ('+follow(x).text+')':''}${P.goals.find(g=>g.id===x.goal)?' (towards '+P.goals.find(g=>g.id===x.goal).title+')':''}${x.note?'\n  '+x.note.replace(/\n/g,'\n  '):''}`).join('\n')).join('')+budgetText()+planText()+gymText()+ideaText()+'\n\n## Journal\n\n'+days.map(d=>`### ${d}\n\n${textOf(d)}`).join('\n\n')+'\n';
     try{await dl.save({filename:`the-grind-${today()}.md`,data:md})}catch(e){console.error(e)}}}
 }
 async function desktopApp(){
