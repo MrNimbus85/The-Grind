@@ -775,15 +775,63 @@ function pdfView(){
   out.push(el('div',{className:'quick'},...(n?[el('button',{id:'savepdf',className:'main',textContent:`Save ${n} ${n===1?'item':'items'}`,onclick:savePdf})]:[]),el('button',{id:'droppdf',textContent:'Discard',onclick:()=>setPdf({stage:'idle'})})));
   return out;
 }
+/* ---------- update files ---------- */
+/* A small file of debt balances and bill reminders, prepared outside the app and checked here before anything is saved:
+   {app:'the-grind-update',v:1,made:'YYYY-MM-DD',debts:[{key,name,kind,balance,asof,pay}],tasks:[{key,title,due,on}]}, amounts in rand.
+   Keys stay the same from month to month, so loading a file twice changes nothing. */
+let updf=null,updErr='',updDone='';
+const updKey=k=>'u-'+String(k||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,80);
+function readUpd(text){
+  updDone='';updf=null;
+  try{
+    const f=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1)),day=v=>/^\d{4}-\d\d-\d\d$/.test(v)&&iso(parse(v))===v?v:'',amt=v=>typeof v==='number'&&v>=0&&v<1e9?Math.round(v*100):null,arr=v=>Array.isArray(v)?v.slice(0,200):[];
+    if(f?.app!=='the-grind-update'||f.v!==1)throw 0;
+    const words=t=>wordsOf(t).filter(w=>!['loan','personal','vehicle','finance','bank','account','credit'].includes(w)),taken=new Set();
+    const ds=arr(f.debts).map(x=>({key:updKey(x.key||x.name),name:String(x.name||'').slice(0,80),kind:String(x.kind||''),balance:amt(x.balance),pay:amt(x.pay),asof:day(x.asof)})).filter(x=>x.name&&x.balance!=null&&x.asof);
+    for(const x of ds){const o=debts.find(d=>d.ukey===x.key);if(o){x.to=o.id;taken.add(o.id)}}
+    for(const x of ds)if(!x.to){const o=debts.find(d=>!d.ukey&&!taken.has(d.id)&&words(x.name).some(w=>words(d.title).includes(w)));if(o){x.to=o.id;taken.add(o.id)}else x.to=''}
+    for(const x of ds)updCheck(x,true);
+    const ts=arr(f.tasks).map(x=>({key:updKey(x.key||x.title),title:String(x.title||'').trim().slice(0,500),due:day(x.due),on:x.on!==false})).filter(x=>x.title);
+    for(const x of ts)if(tasks.some(t=>t.id===x.key)){x.have=true;x.on=false}
+    updf={made:day(f.made),ds,ts};updErr=ds.length+ts.length?'':'There was nothing to add in that file.';if(updErr)updf=null;
+  }catch(e){if(e)console.warn(e);updErr="That isn't an update file for The Grind."}
+  draw();
+}
+function updCheck(x,set){const o=debts.find(d=>d.id===x.to);x.note=!o?'New debt. Add its interest rate afterwards.':o.asof>x.asof?`You entered ${rand(owed(o))} on ${fmt(o.asof.slice(0,10),{day:'numeric',month:'short'})}, after this statement. Tick to use the statement's figure.`:owed(o)===x.balance&&(x.pay==null||x.pay===o.pay)?'Already up to date.':`Now ${rand(owed(o))}`;if(set)x.on=!o||x.note.startsWith('Now')}
+function saveUpd(){
+  if(!up.debts||!tReady)return toast('Still connecting. Try again in a moment.');
+  const now=new Date().toISOString(),undo=[],ds=updf.ds.filter(x=>x.on),ts=updf.ts.filter(x=>x.on&&!x.have),both=ds.filter(x=>x.to).map(x=>x.to);
+  if(new Set(both).size<both.length)return toast('Two lines point at the same debt. Change one of them.');
+  for(const x of ds){const o=debts.find(d=>d.id===x.to),v={balance:x.balance,asof:x.asof,setAt:now,ukey:x.key,start:Math.max(o?.start||0,x.balance),...(x.pay!=null?{pay:x.pay}:{})};
+    if(o){C.debts.doc(o.id).update(v).catch(fail);undo.push(()=>C.debts.doc(o.id).set(body(o)).catch(fail))}
+    else{const id=newId();C.debts.doc(id).set({title:x.name,kind:x.kind,rate:0,pay:0,...v,created:now}).catch(fail);undo.push(()=>C.debts.doc(id).delete().catch(fail))}}
+  for(const x of ts){T.doc(x.key).set({title:x.title,due:x.due,link:'',done:'',created:now}).catch(fail);undo.push(()=>T.doc(x.key).delete().catch(fail))}
+  updDone=[ds.length&&`${ds.length} ${ds.length===1?'debt':'debts'} updated`,ts.length&&`${ts.length} ${ts.length===1?'task':'tasks'} added`].filter(Boolean).join(' and ')+'.';updf=null;draw();toast(updDone,()=>{undo.forEach(f=>f());updDone='';draw()});
+}
+function updView(){
+  const out=[];
+  if(!updf){
+    const f=el('input',{id:'updfile',type:'file',accept:'.json,.txt,application/json,text/plain',className:'sr',async onchange(){const x=f.files[0];f.value='';if(!x)return;if(x.size>1e6){updErr="That isn't an update file for The Grind.";return draw()}readUpd(await x.text())}}),t=el('textarea',{id:'updtext',placeholder:'Or paste the text of the update here',ariaLabel:'Update text'});
+    if(updDone)out.push(el('p',{role:'status',textContent:updDone}));if(updErr)out.push(el('p',{className:'over',role:'alert',textContent:updErr}));
+    out.push(el('p',{},'Open an update file to refresh your debt balances and add reminders for bills. You check everything before it is saved.'),el('label',{className:'pick'},'Choose the update file',f),el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=t.value.trim();if(!v)return t.focus();t.value='';readUpd(v)}},t,el('button',{className:'main',textContent:'Check it'})));return out}
+  const line=(x,k,label,small,extra=[])=>{const c=el('input',{id:'uc'+k,type:'checkbox',checked:x.on,disabled:!!x.have,onchange(){x.on=c.checked;draw()}});return el('div',{className:'find'},c,el('label',{},label,el('small',{textContent:small})),...extra)};
+  out.push(el('h2',{textContent:'Check the update'}),el('p',{className:'small dim',textContent:(updf.made?'Prepared '+fmt(updf.made,{day:'numeric',month:'long',year:'numeric'})+'. ':'')+'Untick anything you don\'t want.'}));
+  if(updf.ds.length)out.push(el('h3',{textContent:'Debt balances'}),...updf.ds.map((x,i)=>{const o=el('select',{id:'ud'+i,ariaLabel:'Which debt '+x.name+' updates',onchange(){x.to=o.value;o._init=o.value;updCheck(x,true);draw()}},el('option',{value:'',textContent:'Add as a new debt'}),...debts.map(d=>el('option',{value:d.id,textContent:'Update '+d.title})));o.value=x.to;
+    return line(x,'d'+i,x.name,`${x.note} Statement of ${fmt(x.asof,{day:'numeric',month:'short',year:'numeric'})}${x.pay!=null?', '+rand(x.pay)+' a month':''}`,[el('span',{className:'amt',textContent:rand(x.balance)}),o])}));
+  if(updf.ts.length)out.push(el('h3',{textContent:'Reminders'}),...updf.ts.map((x,i)=>line(x,'t'+i,x.title,x.have?'Already in your tasks':x.due?'Due '+fmt(x.due,{weekday:'short',day:'numeric',month:'short'}):'No date')));
+  const n=[...updf.ds,...updf.ts].filter(x=>x.on).length;
+  out.push(el('div',{className:'quick'},...(n?[el('button',{id:'updsave',className:'main',textContent:`Save ${n} ${n===1?'item':'items'}`,onclick:saveUpd})]:[]),el('button',{id:'upddrop',textContent:'Discard',onclick(){updf=null;updErr='';draw()}})));return out;
+}
 function drawBudgets(){
-  const pot=sel||'month',pr=pot.startsWith('p:')&&find(pot),db=pot.startsWith('d:')&&debts.find(d=>d.id===pot.slice(2)),tab=['wish','month','ytd','income','pdf','sort'].includes(pot)?pot:pot==='debts'||pot.startsWith('d:')?'debts':'projects',out=[];
-  out.push(el('div',{className:'chips'},...[['month','Monthly'],['ytd','Year to date'],['income','Income'],['debts','Debt'],['projects','Home projects'],['wish','Wish list'],['pdf','Read a PDF'],['sort','Sort']].map(([k,t])=>{const b=el('button',{id:'pot'+k,textContent:t,onclick:()=>show('budgets',k)});b.setAttribute('aria-pressed',k===tab);return b})));
+  const pot=sel||'month',pr=pot.startsWith('p:')&&find(pot),db=pot.startsWith('d:')&&debts.find(d=>d.id===pot.slice(2)),tab=['wish','month','ytd','income','pdf','upd','sort'].includes(pot)?pot:pot==='debts'||pot.startsWith('d:')?'debts':'projects',out=[];
+  out.push(el('div',{className:'chips'},...[['month','Monthly'],['ytd','Year to date'],['income','Income'],['debts','Debt'],['projects','Home projects'],['wish','Wish list'],['pdf','Read a PDF'],['upd','Update file'],['sort','Sort']].map(([k,t])=>{const b=el('button',{id:'pot'+k,textContent:t,onclick:()=>show('budgets',k)});b.setAttribute('aria-pressed',k===tab);return b})));
   if(tab==='month'){const n=unsorted();out.push(monthNav(),...bankChips());if(n)out.push(el('p',{style:'margin:12px 0 0'},`${n} ${n===1?'transaction has':'transactions have'} no category. `,el('button',{id:'gosort',className:'main',textContent:'Sort them',onclick:()=>show('budgets','sort')})));out.push(...potView('month'))}
   else if(tab==='income')out.push(monthNav(),...bankChips(),...incomeView());
   else if(tab==='debts')out.push(...(db?debtView(db):debtsView()));
   else if(tab==='ytd')out.push(...ytdView());
   else if(tab==='sort')out.push(...sortView());
   else if(tab==='pdf')out.push(...pdfView());
+  else if(tab==='upd')out.push(...updView());
   else if(tab==='wish')out.push(...wishView());
   else if(pr)out.push(el('button',{id:'back',textContent:'‹ All project budgets',onclick:()=>show('budgets','projects')}),el('h2',{textContent:pr.title}),el('div',{className:'chips'},el('button',{id:'top',textContent:'Open project',onclick:()=>show('projects',pr.id)})),...potView(pot));
   else{
@@ -1102,7 +1150,7 @@ async function connect(){
   C.workouts.onSnapshot(s=>{workouts=s.docs.map(d=>{const x=d.data();return{id:d.id,date:str(x.date)||today(),name:str(x.name)||'Workout',start:str(x.start),end:str(x.end),done:str(x.done),note:str(x.note),items:arr(x.items).map(i=>({id:str(i?.id)||newId(),name:str(i?.name),sets:arr(i?.sets).map(set)}))}});got('workouts',s)},dead);
   C.plans.onSnapshot(s=>{plans=s.docs.map(d=>{const x=d.data();return{id:d.id,name:str(x.name),created:str(x.created),items:arr(x.items).map(i=>({name:str(i?.name),sets:num(i?.sets)||3,reps:num(i?.reps)||10}))}});got('plans',s)},dead);
   C.bodies.onSnapshot(s=>{bodies=s.docs.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d.id)&&d.data().kg>0).map(d=>({id:d.id,kg:Number(d.data().kg)}));got('bodies',s)},dead);
-  C.debts.onSnapshot(s=>{debts=s.docs.map(d=>{const x=d.data();return{id:d.id,title:str(x.title),kind:str(x.kind),balance:num(x.balance),start:num(x.start),pay:num(x.pay),rate:Number.isFinite(x.rate)?x.rate:0,asof:str(x.asof)||'2000-01-01',setAt:str(x.setAt),created:str(x.created)}});got('debts',s)},dead);
+  C.debts.onSnapshot(s=>{debts=s.docs.map(d=>{const x=d.data();return{id:d.id,title:str(x.title),kind:str(x.kind),balance:num(x.balance),start:num(x.start),pay:num(x.pay),rate:Number.isFinite(x.rate)?x.rate:0,asof:str(x.asof)||'2000-01-01',setAt:str(x.setAt),ukey:str(x.ukey),created:str(x.created)}});got('debts',s)},dead);
   C.spend.onSnapshot(s=>{s.docs.forEach(d=>known.add(d.id));spend=s.docs.flatMap(d=>Object.entries(d.data().items||{}).filter(([,x])=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)).map(([id,x])=>({id,pot:str(x.pot),what:str(x.what),amount:num(x.amount),cat:str(x.cat),date:x.date,bank:str(x.bank),was:str(x.was),created:str(x.created)})));got('spend',s)},dead);
   for(const k of['projects','goals'])C[k].onSnapshot(s=>{P[k]=s.docs.map(d=>{const x=d.data(),o={id:d.id};for(const f of['title','note','due','done','created',...(k==='projects'?['goal']:[])])o[f]=String(x[f]??'');return o});
     if(!s.metadata.fromCache&&!up[k]){up[k]=true;live()}
