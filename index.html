@@ -191,7 +191,7 @@ const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[
 const KEY='grind-unsaved',local={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}};
 
 let day=today(),lastToday=day,view='journal',sel=null,fixing=false,due='today',editing=null,ready=false,tReady=false;
-let entries={},tasks=[],pending={},J=null,T=null;let bankOn='',picks={},banked={},calMonth=day.slice(0,7),calDay=day,showTasks=true,showWords=true,ytdKind='year',ytdBack=0,fixB=null,only=null,month=day.slice(0,7),lines=[],wishes=[],spend=[],debts=[];let ideas=[],ideaIn='';let workouts=[],plans=[],bodies=[],ed=null,edDirty=false,edT,restEnd=0,restLen=90,lift='';const P={projects:[],goals:[]},C={},up={};   // pending[date]={text,base}
+let entries={},tasks=[],pending={},J=null,T=null;let bankOn='',picks={},banked={},calMonth=day.slice(0,7),calDay=day,showTasks=true,showWords=true,ytdKind='year',ytdBack=0,fixB=null,only=null,month=day.slice(0,7),lines=[],wishes=[],spend=[],debts=[];let ideas=[],ideaIn='',fixed=[];let workouts=[],plans=[],bodies=[],ed=null,edDirty=false,edT,restEnd=0,restLen=90,lift='';const P={projects:[],goals:[]},C={},up={};   // pending[date]={text,base}
 const saving={},timers={};
 
 /* ---------- header ---------- */
@@ -551,6 +551,7 @@ const owed=d=>Math.max(0,d.balance-sum(spend.filter(e=>e.pot==='d:'+d.id&&(e.dat
 const extraPay=()=>lines.find(l=>l.pot==='plan')?.limit||0;
 const line=(a,b,c='')=>el('div',{className:c},el('span',{textContent:a}),el('span',{textContent:b}));
 function planBox(){
+  if(fixed.length&&month>=thisMonth()){const q=planOf(month),b=el('div',{className:'sums'});b.append(line('Income',rand(q.in)),line('Commitments and debt',rand(-q.committed)),line('Everyday spending',rand(-q.everyday)),...(q.onceOff?[line('Once-off costs',rand(-q.onceOff))]:[]),line(q.left<0?'Short by':'Left over',rand(Math.abs(q.left)),'total'+(q.left<0?' over':'')),el('button',{id:'goplan',textContent:'See the full plan',style:'padding:0',onclick:()=>show('budgets','plan')}));return b}
   const inc=incomeOf(month),box=el('div',{className:'sums'}),past=month<thisMonth(),live=debts.filter(d=>owed(d)>0),limits=sum(linesOf('month'),'limit');
   if(!past){
     const pay=live.reduce((a,d)=>a+Math.min(d.pay,owed(d)),0)+(live.length?extraPay():0);
@@ -560,6 +561,94 @@ function planBox(){
   const has=f=>sum(spend.filter(e=>e.date.startsWith(month)&&f(e.pot)),'amount'),out=has(k=>k!=='income'&&k!=='move')+sum(wishes.filter(w=>w.bought.startsWith(month)),'price');
   if(inc.got||out)box.append(el('p',{className:'small',textContent:`${past?'That month':'So far'}: ${rand(inc.got)} came in and ${rand(out)} went out, counting debt payments, home projects and wishes.`}));
   return box.childNodes.length?box:el('span');
+}
+/* ---------- plan: commitments and the months ahead ---------- */
+/* A commitment: {title,amount,every:'month'|'year'|'once',day,from,until,then,thenFrom,group,match,covers:[debt ids]}. A yearly one falls in the month of `from`.
+   `then` is the amount from month `thenFrom` on. One that covers debts (a debt review payment) replaces those debts' own payments. */
+const FGROUPS=['Home','Debt','Medical','Insurance','School','Phone and internet','Transport','Subscriptions','Bank fees','Saving','Other'];
+const nextM=(m,n)=>{const d=parse(m+'-01');d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)},lastDay=m=>shift(nextM(m,1)+'-01',-1),amtAt=(f,m)=>f.then!=null&&f.thenFrom&&m>=f.thenFrom?f.then:f.amount;
+const coversLive=f=>!f.covers.length||f.covers.some(id=>{const d=debts.find(x=>x.id===id);return!d||owed(d)>0});
+const dueIn=(f,m)=>f.every==='once'?m===f.from:(!f.from||m>=f.from)&&(!f.until||m<=f.until)&&(f.every==='month'||m.slice(5)===f.from.slice(5)),dueDay=(f,m)=>{const l=lastDay(m),d=m+'-'+pad(f.day);return d>l?l:d};
+/* Which commitment a payment on a statement belongs to: the same odd amount, or a shared name with a similar amount. */
+let fixCache=null;
+function matchFixed(){
+  const key=[fixed,spend];if(fixCache&&fixCache.key[0]===fixed&&fixCache.key[1]===spend)return fixCache.map;
+  const map=new Map(),fs=fixed.map(f=>({f,ws:new Set(wordsOf(f.title+' '+f.match).filter(w=>w.length>2&&!['debit','order','payment','month','account','fee'].includes(w)))}));
+  if(fs.length)for(const e of spend){if(e.pot!=='month'||e.amount<=0)continue;const m=e.date.slice(0,7),ws=wordsOf(e.what);let best=null,top=0;
+    for(const{f,ws:fw}of fs){const near=[...new Set([f.amount,f.then,amtAt(f,m)])].filter(a=>a>0),same=near.includes(e.amount),close=near.some(a=>Math.abs(a-e.amount)<=a*.35),name=ws.some(w=>fw.has(w));const pts=(same&&(e.amount%10000||name)?2:0)+(name&&close?2:0)+(name?0.5:0);if(pts>=2&&pts>top){top=pts;best=f}}
+    if(best)map.set(e.id,best.id)}
+  fixCache={key,map};return map;
+}
+/* The payment for a commitment in a month: within ten days of the day it is due. */
+function paidFor(f,m){const map=matchFixed(),due=parse(dueDay(f,m));return spend.filter(e=>map.get(e.id)===f.id).map(e=>[Math.abs(parse(e.date)-due)/864e5,e]).filter(x=>x[0]<=10.5).sort((a,b)=>a[0]-b[0])[0]?.[1]}
+/* The budget category a commitment is already part of, so a limit does not count it a second time. */
+function catOf(f){const map=matchFixed(),n=new Map();for(const e of spend)if(e.cat&&map.get(e.id)===f.id)n.set(e.cat,(n.get(e.cat)||0)+1);const top=[...n].sort((a,b)=>b[1]-a[1])[0]?.[0];if(top)return top;const ws=wordsOf(f.title+' '+f.group).filter(w=>w.length>2);return linesOf('month').find(l=>wordsOf(l.name).some(w=>w.length>2&&ws.includes(w)))?.id||''}
+/* Everyday spending per category: the limit where there is one, else the average of the last three full months. */
+function everydayBase(){
+  const map=matchFixed(),ms=[...new Set(spend.filter(e=>e.pot==='month'&&e.date.slice(0,7)<thisMonth()).map(e=>e.date.slice(0,7)))].sort().slice(-3),ls=linesOf('month'),avg=id=>ms.length?Math.round(sum(spend.filter(e=>e.pot==='month'&&ms.includes(e.date.slice(0,7))&&!map.has(e.id)&&(id?e.cat===id:!ls.some(l=>l.id===e.cat))),'amount')/ms.length):0;
+  return{ms,cats:[...ls.map(l=>({id:l.id,name:l.name,limit:l.limit,avg:avg(l.id)})),{id:'',name:'No category',limit:0,avg:avg('')}]};
+}
+const incomePlan=()=>{const l=sum(linesOf('income'),'limit');if(l)return{v:l,how:'the income you expect each month'};const ms=[...new Set(spend.filter(e=>e.pot==='income'&&e.date.slice(0,7)<thisMonth()).map(e=>e.date.slice(0,7)))].sort().slice(-3);return ms.length?{v:Math.round(sum(spend.filter(e=>e.pot==='income'&&ms.includes(e.date.slice(0,7))),'amount')/ms.length),how:'the average that came in over the last '+(ms.length===1?'month':ms.length+' months')}:{v:0,how:''}};
+/* One month of the plan. Debts outside a commitment run down month by month and stop when they are paid. */
+function planOf(m,B=everydayBase(),I=incomePlan(),cats=new Map(fixed.map(f=>[f.id,catOf(f)]))){
+  const now=thisMonth(),items=fixed.filter(f=>dueIn(f,m)&&coversLive(f)).map(f=>({f,amount:amtAt(f,m),date:dueDay(f,m)})).sort((a,b)=>a.date.localeCompare(b.date)||b.amount-a.amount),covered=new Set(fixed.filter(f=>dueIn(f,m)).flatMap(f=>f.covers)),ds=[];
+  let gap=0;for(let k=now;k<m;k=nextM(k,1))gap++;
+  for(const d of debts){if(covered.has(d.id)||!d.pay)continue;let b=owed(d),p=0;for(let i=0;i<=gap&&b>0;i++){if(i)b+=Math.round(b*d.rate/1200);p=Math.min(d.pay,b);b-=p;if(b<=0&&i<gap)p=0}if(p>0)ds.push({name:d.title,amount:p,id:d.id})}
+  const free=debts.some(d=>!covered.has(d.id)&&owed(d)>0)?extraPay():0;if(free)ds.push({name:'Extra on debts',amount:free});
+  const inCat=new Map();for(const x of items){const c=cats.get(x.f.id);if(c)inCat.set(c,(inCat.get(c)||0)+x.amount)}
+  const ev=B.cats.map(c=>({name:c.name,amount:c.limit?Math.max(0,c.limit-(inCat.get(c.id)||0)):Math.max(0,c.avg),guess:!c.limit})).filter(c=>c.amount>0);
+  const once=[...wishes.filter(w=>!w.bought&&w.price&&w.due.startsWith(m)).map(w=>({name:w.title,amount:w.price})),...P.projects.filter(q=>!q.done&&q.due.startsWith(m)).map(q=>({name:q.title,amount:sum(linesOf('p:'+q.id),'limit')-sum(spentIn('p:'+q.id),'amount')})).filter(x=>x.amount>0)];
+  const inc=m===now?Math.max(I.v,incomeOf(m).got):I.v,oo=items.filter(x=>x.f.every==='once'),reg=items.filter(x=>x.f.every!=='once'),committed=sum(reg,'amount')+sum(ds,'amount'),everyday=sum(ev,'amount'),onceOff=sum(oo,'amount')+sum(once,'amount');
+  return{m,in:inc,items,ds,ev,once,committed,everyday,onceOff,left:inc-committed-everyday-onceOff};
+}
+function wherePlan(q){const g=new Map(),add=(n,a)=>g.set(n,(g.get(n)||0)+a);for(const x of q.items)add(x.f.every==='once'?'Once-off costs':x.f.group,x.amount);for(const d of q.ds)add('Debt',d.amount);for(const e of q.ev)add(e.name,e.amount);for(const o of q.once)add('Once-off costs',o.amount);return[...g].sort((a,b)=>b[1]-a[1])}
+function wherePast(m){const map=matchFixed(),g=new Map(),add=(n,a)=>g.set(n,(g.get(n)||0)+a);let fx=0,dy=0;
+  for(const e of spend){if(!e.date.startsWith(m)||e.pot==='income'||e.pot==='move')continue;const f=fixed.find(x=>x.id===map.get(e.id));if(f){add(f.group,e.amount);fx+=e.amount}else if(e.pot.startsWith('d:')){add('Debt',e.amount);fx+=e.amount}else{dy+=e.amount;add(e.pot.startsWith('p:')?'Home projects':lines.find(l=>l.id===e.cat&&l.pot==='month')?.name||'No category',e.amount)}}
+  for(const w of wishes)if(w.bought.startsWith(m)){add('Wish list',w.price);dy+=w.price}return{list:[...g].filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),fx,dy}}
+function fixFields(pre,x={}){
+  const id=n=>pre+n,t=el('input',{id:id('t'),value:x.title||'',maxLength:120,autocomplete:'off',placeholder:'What is it? Such as Rent or Car licence',ariaLabel:'Commitment'}),a=money(id('a'),x.amount??null,'Amount'),sel=(n,o,v)=>{const e=el('select',{id:id(n)},...o.map(([k,l])=>el('option',{value:k,textContent:l})));e.value=v;return e};
+  const ev=sel('e',[['month','Every month'],['year','Once a year'],['once','Once only']],x.every||'month'),g=sel('g',[...new Set([...FGROUPS,...(x.group?[x.group]:[])])].map(v=>[v,v]),x.group||'Other'),d=el('input',{id:id('d'),className:'money',inputMode:'numeric',maxLength:2,value:String(x.day||1)}),mon=(n,v)=>el('input',{id:id(n),type:'month',value:v||'',placeholder:'YYYY-MM'}),f=mon('f',x.from),u=mon('u',x.until),n=money(id('n'),x.then??null,'New amount'),nf=mon('nf',x.thenFrom);d.style.width='80px';
+  const cov=debts.map(q=>{const c=el('input',{id:id('c'+q.id),type:'checkbox',checked:!!x.covers?.includes(q.id)});c.style.cssText='width:22px;height:22px;min-height:0;accent-color:var(--spark)';return[q.id,c,el('label',{style:'display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px'},c,q.title)]});
+  const more=el('details',{id:id('m'),style:'flex:1 0 100%',open:!!$(id('m'))?.open},el('summary',{textContent:'Price changes, end date and debts it covers'}),el('div',{className:'quick'},named('New amount (R)',n),named('From month',nf),named('Last month',u)),...(cov.length?[el('p',{className:'small dim',textContent:'Tick any debts this payment already covers, as with debt review, so they are not counted twice.'}),...cov.map(c=>c[2])]:[]));
+  return{t,clear(){t.value=a.value=''},out:[t,named('Amount (R)',a),named('How often',ev),named('Day it goes off',d),named('Month it starts or falls in',f),named('Group',g),more],read(){
+    const c=cents(a.value||''),dy=Number(d.value),nn=n.value.trim()?cents(n.value):null,ok=v=>!v||/^\d{4}-(0[1-9]|1[0-2])$/.test(v);if(!t.value.trim()){t.focus();return null}if(!(c>0)){badMoney(a);return null}if(!(Number.isInteger(dy)&&dy>=1&&dy<=31)){toast('Enter the day as a number from 1 to 31');d.focus();return null}
+    if(ev.value!=='month'&&!f.value){toast('Choose the month it falls in');f.focus();return null}if(![f,u,nf].every(i=>ok(i.value))){toast('Write months like 2027-02');return null}if(nn!=null&&!(nn>=0)){badMoney(n);return null}if((nn!=null)!==!!nf.value){toast('Give both the new amount and the month it starts');(nf.value?n:nf).focus();return null}
+    return{title:t.value.trim(),amount:c,every:ev.value,day:dy,from:f.value,until:ev.value==='once'?'':u.value,then:nn,thenFrom:nn!=null?nf.value:'',group:g.value,covers:cov.filter(q=>q[1].checked).map(q=>q[0])}}};
+}
+function moneyPlan(){
+  const now=thisMonth(),past=month<now,B=everydayBase(),I=incomePlan(),cats=new Map(fixed.map(f=>[f.id,catOf(f)])),out=[monthNav()],tile=(v,l,c='')=>el('div',{},el('strong',{className:c,textContent:v}),el('span',{textContent:l})),pc=(a,b)=>b>0?`, ${Math.round(a/b*100)}% of income`:'',name=o=>fmt(month+'-01',o);
+  if(!up.fixed||!up.spend||!up.debts||!up.lines)return[...out,empty('Loading')];
+  const list=q=>q.map(x=>{const{f}=x,p=paidFor(f,month);if(fixB==='f'+f.id){const F=fixFields('x'+f.id,f);return el('li',{},editForm(F.out,()=>{const v=F.read();if(!v)return false;C.fixed.doc(f.id).update(v).catch(fail)},()=>drop('fixed',f,'Commitment deleted'),'commitment'))}
+    const next=f.then!=null&&f.thenFrom>month?`, ${rand(f.then)} from ${fmt(f.thenFrom+'-01',{month:'short',year:'numeric'})}`:'',st=p?`paid ${rand(p.amount)} on ${fmt(p.date,{day:'numeric',month:'short'})}`:x.date<today()?past?'not found on a statement':'due already, not on a statement yet':'goes off '+fmt(x.date,{weekday:'short',day:'numeric',month:'short'});
+    return el('li',{},el('button',{id:'fx'+f.id,className:'name',onclick(){fixB='f'+f.id;draw();$('x'+f.id+'t')?.focus()}},f.title,el('small',{textContent:st.charAt(0).toUpperCase()+st.slice(1)+next})),el('span',{className:'amt',textContent:rand(x.amount)}))});
+  let q;
+  if(past){
+    const W=wherePast(month),got=incomeOf(month).got,o=W.fx+W.dy,left=got-o;q=planOf(month,B,I,cats);
+    out.push(figure(rand(Math.abs(left))+(left<0?' short':' left over'),`${rand(got)} came in and ${rand(o)} went out in ${name({month:'long'})}`,left<0));
+    if(o||got)out.push(el('div',{className:'tiles'},tile(rand(W.fx),'commitments and debt'+pc(W.fx,got)),tile(rand(W.dy),'everyday and once-off'+pc(W.dy,got))));
+    if(W.list.length)out.push(el('h3',{textContent:'Where it went'}),...ranks(W.list,o));else out.push(empty('Nothing was recorded for this month. Load its bank statement to see where the money went.'));
+    if(q.items.length)out.push(el('h3',{textContent:'Commitments that month'}),el('ul',{},...list(q.items)));
+  }else{
+    q=planOf(month,B,I,cats);const all=q.committed+q.everyday+q.onceOff,paid=q.items.filter(x=>paidFor(x.f,month)),open=q.items.filter(x=>!paid.includes(x));
+    if(!q.in)out.push(figure(rand(all)+' to cover',`${name({month:'long',year:'numeric'})}. Add your income to see what is left over`));
+    else out.push(figure(rand(Math.abs(q.left))+(q.left<0?' short':' left over'),`${rand(q.in)} in and ${rand(all)} out, planned for ${name({month:'long',year:'numeric'})}`,q.left<0));
+    if(!linesOf('income').length)out.push(el('button',{id:'pinc',className:'main',textContent:'Add your income',onclick:()=>show('budgets','income')}));
+    out.push(el('div',{className:'tiles'},tile(rand(q.committed),'committed'+pc(q.committed,q.in)),tile(rand(q.everyday),'everyday spending'+pc(q.everyday,q.in)),...(q.onceOff?[tile(rand(q.onceOff),'once-off costs')]:[])));
+    if(all)out.push(el('h3',{textContent:'Where it goes'}),...ranks(wherePlan(q),all));
+    if(q.items.length||q.ds.length)out.push(el('h3',{textContent:'Commitments'}),...(month===now&&q.items.length?[el('p',{className:'small dim',textContent:`${rand(sum(paid,'amount'))} found on your statements, ${rand(sum(open,'amount'))} still to go off or not seen yet.`})]:[]),el('ul',{},...list(q.items),...q.ds.map(d=>el('li',{},el('button',{className:'name',id:'pd'+(d.id||'x'),onclick:()=>show('budgets',d.id?'d:'+d.id:'debts')},d.name,el('small',{textContent:'Debt payment'})),el('span',{className:'amt',textContent:rand(d.amount)})))));
+    if(q.ev.length){const o=$('evd')?.open;out.push(el('details',{id:'evd',open:!!o},el('summary',{textContent:'How everyday spending is worked out'}),el('p',{className:'small dim',textContent:'Your limit where you set one, less any commitment already in that category. Without a limit, it is the average of your last full months on record'+(B.ms.length?` (${B.ms.map(m=>fmt(m+'-01',{month:'short'})).join(', ')})`:'')+'.'}),...q.ev.map(e=>el('div',{style:'display:flex;justify-content:space-between;gap:12px;padding:6px 0'},el('span',{textContent:e.name+(e.guess?', average':', limit')}),el('span',{textContent:rand(e.amount)})))))}
+  }
+  const F=fixFields('nf');out.push(el('h3',{textContent:'Add a commitment'}),el('p',{className:'small dim',textContent:'Rent, insurance, school fees, a yearly licence or a big cost you know is coming.'}),el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=F.read();if(!v)return;F.clear();C.fixed.add({...v,match:'',created:new Date().toISOString()}).then(()=>toast(v.title+' added'),fail)}},...F.out,el('button',{className:'main',textContent:'Add commitment'})));
+  if(fixed.length||debts.length||B.cats.some(c=>c.limit||c.avg)){
+    let run=0;const rows=Array.from({length:12},(_,i)=>{const x=planOf(nextM(now,i),B,I,cats);run+=x.left;return{...x,run}}),low=rows.reduce((a,b)=>b.left<a.left?b:a),M=(m,o={month:'long',year:'numeric'})=>fmt(m+'-01',o),short12=rows.filter(x=>x.left<0);
+    out.push(el('h2',{style:'margin-top:34px',textContent:'The next 12 months'}));
+    if(I.v){out.push(el('p',{},short12.length?`${short12.length===12?'Every month comes':short12.length===1?M(short12[0].m)+' comes':short12.length+' months come'} up short. The tightest is ${M(low.m)}, ${rand(-low.left)} short.`:`Every month covers itself. The tightest is ${M(low.m)}, with ${rand(low.left)} left over.`),el('h3',{textContent:'Left over each month'}),lineChart(rows.map(x=>({d:x.m+'-01',v:x.left,tip:['In: '+rand(x.in),'Committed: '+rand(x.committed),'Everyday: '+rand(x.everyday),...(x.onceOff?['Once-off: '+rand(x.onceOff)]:[]),(x.left<0?'Short: ':'Left over: ')+rand(Math.abs(x.left))]})),short,10000,{month:'short'},{month:'long',year:'numeric'},true))}
+    const changes=[];for(const x of rows.slice(0)){for(const i of x.items)if(i.f.every!=='month')changes.push([x.m,i.f.title,i.amount]);for(const o of x.once)changes.push([x.m,o.name,o.amount]);for(const f of fixed)if(f.every==='month'&&f.then!=null&&f.thenFrom===x.m&&dueIn(f,x.m))changes.push([x.m,`${f.title} ${f.then>=f.amount?'goes up':'goes down'} to ${rand(f.then)}`,Math.abs(f.then-f.amount)*(f.then>=f.amount?1:-1),' a month']);for(const f of fixed)if(f.every==='month'&&f.until&&nextM(f.until,1)===x.m)changes.push([x.m,f.title+' ends',-amtAt(f,f.until),' a month'])}
+    if(changes.length)out.push(el('h3',{textContent:'Coming up'}),el('ul',{},...changes.map(([m,t,a,per])=>el('li',{},el('span',{className:'name'},t,el('small',{textContent:M(m)})),el('span',{className:'amt',textContent:(per?(a<0?'-':'+'):'')+rand(Math.abs(a))+(per||'')})))));
+    const row=(a,tag='td',go)=>el('tr',{},el('th',{},go?el('button',{id:'pg'+go,style:'padding:0;min-height:36px',textContent:a[0],onclick(){month=go;fixB=null;draw();$('items').scrollTop=0}}):a[0]),...a.slice(1).map(v=>el(tag,{textContent:v})));
+    out.push(el('div',{className:'scroll'},el('table',{},el('thead',{},row(['Month','In','Committed','Everyday','Once-off','Left over','Adding up'],'th')),el('tbody',{},...rows.map(x=>row([M(x.m,{month:'short',year:'numeric'}),rand(x.in),rand(x.committed),rand(x.everyday),x.onceOff?rand(x.onceOff):'-',rand(x.left),rand(x.run)],'td',x.m))))),el('p',{className:'small dim',style:'margin-top:10px',textContent:(I.v?`Income is ${I.how}. `:'Add your income to make this useful. ')+'It assumes prices stay as they are unless you give a new amount, so treat later months as a guide.'}));
+  }
+  return out;
 }
 function monthNav(){const go=n=>{const d=parse(month+'-01');d.setMonth(d.getMonth()+n);month=iso(d).slice(0,7);only=fixB=null;draw()};
   return el('div',{className:'month'},el('button',{id:'pm',textContent:'‹',ariaLabel:'Previous month',onclick:()=>go(-1)}),el('strong',{textContent:fmt(month+'-01',{month:'long',year:'numeric'})}),el('button',{id:'nm',textContent:'›',ariaLabel:'Next month',onclick:()=>go(1)}))}
@@ -777,7 +866,7 @@ function pdfView(){
 }
 /* ---------- update files ---------- */
 /* A small file of debt balances and bill reminders, prepared outside the app and checked here before anything is saved:
-   {app:'the-grind-update',v:1,made:'YYYY-MM-DD',debts:[{key,name,kind,balance,asof,pay}],tasks:[{key,title,due,on}]}, amounts in rand.
+   {app:'the-grind-update',v:1,made:'YYYY-MM-DD',debts:[{key,name,kind,balance,asof,pay}],tasks:[{key,title,due,on}],fixed:[{key,title,amount,every,day,from,until,then,thenFrom,group,match,covers:[debt keys]}]}, amounts in rand.
    Keys stay the same from month to month, so loading a file twice changes nothing. */
 let updf=null,updErr='',updDone='';
 const updKey=k=>'u-'+String(k||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,80);
@@ -793,39 +882,45 @@ function readUpd(text){
     for(const x of ds)updCheck(x,true);
     const ts=arr(f.tasks).map(x=>({key:updKey(x.key||x.title),title:String(x.title||'').trim().slice(0,500),due:day(x.due),on:x.on!==false})).filter(x=>x.title);
     for(const x of ts)if(tasks.some(t=>t.id===x.key)){x.have=true;x.on=false}
-    updf={made:day(f.made),ds,ts};updErr=ds.length+ts.length?'':'There was nothing to add in that file.';if(updErr)updf=null;
+    const ym=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?v:'',fs=arr(f.fixed).map(x=>({key:updKey(x.key||x.title),title:String(x.title||'').trim().slice(0,120),amount:amt(x.amount),every:['month','year','once'].includes(x.every)?x.every:'month',day:Math.min(31,Math.max(1,Math.round(x.day)||1)),from:ym(x.from),until:ym(x.until),then:ym(x.thenFrom)?amt(x.then):null,thenFrom:amt(x.then)!=null?ym(x.thenFrom):'',group:String(x.group||'Other').slice(0,40),match:String(x.match||'').slice(0,200),covers:arr(x.covers).map(updKey)})).filter(x=>x.title&&x.amount>0&&(x.every==='month'||x.from));
+    for(const x of fs){const o=fixed.find(q=>q.ukey===x.key)||fixed.find(q=>!q.ukey&&lkey(q.title)===lkey(x.title));x.to=o?.id||'';const same=o&&['title','amount','every','day','from','until','then','thenFrom','group'].every(k=>o[k]===x[k]);x.on=!same;x.have=!!same;x.note=same?'Already in your plan':o?`Now ${rand(o.amount)}`:'New'}
+    updf={made:day(f.made),ds,ts,fs};updErr=ds.length+ts.length+fs.length?'':'There was nothing to add in that file.';if(updErr)updf=null;
   }catch(e){if(e)console.warn(e);updErr="That isn't an update file for The Grind."}
   draw();
 }
 function updCheck(x,set){const o=debts.find(d=>d.id===x.to);x.note=!o?'New debt. Add its interest rate afterwards.':o.asof>x.asof?`You entered ${rand(owed(o))} on ${fmt(o.asof.slice(0,10),{day:'numeric',month:'short'})}, after this statement. Tick to use the statement's figure.`:owed(o)===x.balance&&(x.pay==null||x.pay===o.pay)?'Already up to date.':`Now ${rand(owed(o))}`;if(set)x.on=!o||x.note.startsWith('Now')}
 function saveUpd(){
-  if(!up.debts||!tReady)return toast('Still connecting. Try again in a moment.');
-  const now=new Date().toISOString(),undo=[],ds=updf.ds.filter(x=>x.on),ts=updf.ts.filter(x=>x.on&&!x.have),both=ds.filter(x=>x.to).map(x=>x.to);
+  if(!up.debts||!up.fixed||!tReady)return toast('Still connecting. Try again in a moment.');
+  const now=new Date().toISOString(),undo=[],ds=updf.ds.filter(x=>x.on),ts=updf.ts.filter(x=>x.on&&!x.have),both=ds.filter(x=>x.to).map(x=>x.to),newDebt=new Map();for(const x of updf.ds)if(x.to)newDebt.set(x.key,x.to);
   if(new Set(both).size<both.length)return toast('Two lines point at the same debt. Change one of them.');
   for(const x of ds){const o=debts.find(d=>d.id===x.to),v={balance:x.balance,asof:x.asof,setAt:now,ukey:x.key,start:Math.max(o?.start||0,x.balance),...(x.pay!=null?{pay:x.pay}:{})};
     if(o){C.debts.doc(o.id).update(v).catch(fail);undo.push(()=>C.debts.doc(o.id).set(body(o)).catch(fail))}
-    else{const id=newId();C.debts.doc(id).set({title:x.name,kind:x.kind,rate:0,pay:0,...v,created:now}).catch(fail);undo.push(()=>C.debts.doc(id).delete().catch(fail))}}
+    else{const id=newId();newDebt.set(x.key,id);C.debts.doc(id).set({title:x.name,kind:x.kind,rate:0,pay:0,...v,created:now}).catch(fail);undo.push(()=>C.debts.doc(id).delete().catch(fail))}}
   for(const x of ts){T.doc(x.key).set({title:x.title,due:x.due,link:'',done:'',created:now}).catch(fail);undo.push(()=>T.doc(x.key).delete().catch(fail))}
-  updDone=[ds.length&&`${ds.length} ${ds.length===1?'debt':'debts'} updated`,ts.length&&`${ts.length} ${ts.length===1?'task':'tasks'} added`].filter(Boolean).join(' and ')+'.';updf=null;draw();toast(updDone,()=>{undo.forEach(f=>f());updDone='';draw()});
+  const debtId=k=>newDebt.get(k)||debts.find(d=>d.ukey===k)?.id||'',fs=updf.fs.filter(x=>x.on);
+  for(const x of fs){const{key,to,on,have,note,covers,...v}=x,o=fixed.find(q=>q.id===to),id=o?.id||newId(),c=covers.map(debtId).filter(Boolean);C.fixed.doc(id).set({...v,covers:c.length?c:o?.covers||[],ukey:key,created:o?.created||now}).catch(fail);undo.push(()=>(o?C.fixed.doc(id).set(body(o)):C.fixed.doc(id).delete()).catch(fail))}
+  updDone=[fs.length&&`${fs.length} ${fs.length===1?'commitment':'commitments'} saved`,ds.length&&`${ds.length} ${ds.length===1?'debt':'debts'} updated`,ts.length&&`${ts.length} ${ts.length===1?'task':'tasks'} added`].filter(Boolean).join(', ')+'.';updf=null;draw();toast(updDone,()=>{undo.forEach(f=>f());updDone='';draw()});
 }
 function updView(){
   const out=[];
   if(!updf){
     const f=el('input',{id:'updfile',type:'file',accept:'.json,.txt,application/json,text/plain',className:'sr',async onchange(){const x=f.files[0];f.value='';if(!x)return;if(x.size>1e6){updErr="That isn't an update file for The Grind.";return draw()}readUpd(await x.text())}}),t=el('textarea',{id:'updtext',placeholder:'Or paste the text of the update here',ariaLabel:'Update text'});
     if(updDone)out.push(el('p',{role:'status',textContent:updDone}));if(updErr)out.push(el('p',{className:'over',role:'alert',textContent:updErr}));
-    out.push(el('p',{},'Open an update file to refresh your debt balances and add reminders for bills. You check everything before it is saved.'),el('label',{className:'pick'},'Choose the update file',f),el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=t.value.trim();if(!v)return t.focus();t.value='';readUpd(v)}},t,el('button',{className:'main',textContent:'Check it'})));return out}
+    out.push(el('p',{},'Open an update file to refresh your debt balances, commitments and reminders for bills. You check everything before it is saved.'),el('label',{className:'pick'},'Choose the update file',f),el('form',{className:'quick',onsubmit(e){e.preventDefault();const v=t.value.trim();if(!v)return t.focus();t.value='';readUpd(v)}},t,el('button',{className:'main',textContent:'Check it'})));return out}
   const line=(x,k,label,small,extra=[])=>{const c=el('input',{id:'uc'+k,type:'checkbox',checked:x.on,disabled:!!x.have,onchange(){x.on=c.checked;draw()}});return el('div',{className:'find'},c,el('label',{},label,el('small',{textContent:small})),...extra)};
   out.push(el('h2',{textContent:'Check the update'}),el('p',{className:'small dim',textContent:(updf.made?'Prepared '+fmt(updf.made,{day:'numeric',month:'long',year:'numeric'})+'. ':'')+'Untick anything you don\'t want.'}));
   if(updf.ds.length)out.push(el('h3',{textContent:'Debt balances'}),...updf.ds.map((x,i)=>{const o=el('select',{id:'ud'+i,ariaLabel:'Which debt '+x.name+' updates',onchange(){x.to=o.value;o._init=o.value;updCheck(x,true);draw()}},el('option',{value:'',textContent:'Add as a new debt'}),...debts.map(d=>el('option',{value:d.id,textContent:'Update '+d.title})));o.value=x.to;
     return line(x,'d'+i,x.name,`${x.note} Statement of ${fmt(x.asof,{day:'numeric',month:'short',year:'numeric'})}${x.pay!=null?', '+rand(x.pay)+' a month':''}`,[el('span',{className:'amt',textContent:rand(x.balance)}),o])}));
+  if(updf.fs.length)out.push(el('h3',{textContent:'Commitments for your plan'}),...updf.fs.map((x,i)=>line(x,'f'+i,x.title,[x.note,x.every==='month'?`day ${x.day} of each month`:fmt(x.from+'-01',{month:'long',...(x.every==='once'?{year:'numeric'}:{})})+(x.every==='year'?' every year':''),x.then!=null&&`${rand(x.then)} from ${fmt(x.thenFrom+'-01',{month:'short',year:'numeric'})}`].filter(Boolean).join(', '),[el('span',{className:'amt',textContent:rand(x.amount)})])));
   if(updf.ts.length)out.push(el('h3',{textContent:'Reminders'}),...updf.ts.map((x,i)=>line(x,'t'+i,x.title,x.have?'Already in your tasks':x.due?'Due '+fmt(x.due,{weekday:'short',day:'numeric',month:'short'}):'No date')));
-  const n=[...updf.ds,...updf.ts].filter(x=>x.on).length;
+  const n=[...updf.ds,...updf.fs,...updf.ts].filter(x=>x.on).length;
   out.push(el('div',{className:'quick'},...(n?[el('button',{id:'updsave',className:'main',textContent:`Save ${n} ${n===1?'item':'items'}`,onclick:saveUpd})]:[]),el('button',{id:'upddrop',textContent:'Discard',onclick(){updf=null;updErr='';draw()}})));return out;
 }
 function drawBudgets(){
-  const pot=sel||'month',pr=pot.startsWith('p:')&&find(pot),db=pot.startsWith('d:')&&debts.find(d=>d.id===pot.slice(2)),tab=['wish','month','ytd','income','pdf','upd','sort'].includes(pot)?pot:pot==='debts'||pot.startsWith('d:')?'debts':'projects',out=[];
-  out.push(el('div',{className:'chips'},...[['month','Monthly'],['ytd','Year to date'],['income','Income'],['debts','Debt'],['projects','Home projects'],['wish','Wish list'],['pdf','Read a PDF'],['upd','Update file'],['sort','Sort']].map(([k,t])=>{const b=el('button',{id:'pot'+k,textContent:t,onclick:()=>show('budgets',k)});b.setAttribute('aria-pressed',k===tab);return b})));
+  const pot=sel||'month',pr=pot.startsWith('p:')&&find(pot),db=pot.startsWith('d:')&&debts.find(d=>d.id===pot.slice(2)),tab=['wish','month','plan','ytd','income','pdf','upd','sort'].includes(pot)?pot:pot==='debts'||pot.startsWith('d:')?'debts':'projects',out=[];
+  out.push(el('div',{className:'chips'},...[['month','Monthly'],['plan','Plan'],['ytd','Year to date'],['income','Income'],['debts','Debt'],['projects','Home projects'],['wish','Wish list'],['pdf','Read a PDF'],['upd','Update file'],['sort','Sort']].map(([k,t])=>{const b=el('button',{id:'pot'+k,textContent:t,onclick:()=>show('budgets',k)});b.setAttribute('aria-pressed',k===tab);return b})));
   if(tab==='month'){const n=unsorted();out.push(monthNav(),...bankChips());if(n)out.push(el('p',{style:'margin:12px 0 0'},`${n} ${n===1?'transaction has':'transactions have'} no category. `,el('button',{id:'gosort',className:'main',textContent:'Sort them',onclick:()=>show('budgets','sort')})));out.push(...potView('month'))}
+  else if(tab==='plan')out.push(...moneyPlan());
   else if(tab==='income')out.push(monthNav(),...bankChips(),...incomeView());
   else if(tab==='debts')out.push(...(db?debtView(db):debtsView()));
   else if(tab==='ytd')out.push(...ytdView());
@@ -997,10 +1092,10 @@ function pastView(w){
   if(w.note)out.push(el('p',{className:'why',textContent:w.note}));
   out.push(el('div',{className:'chips',style:'margin-top:16px'},el('button',{id:'wagain',className:'main',textContent:'Do it again',onclick:()=>begin(w.name,w.items.map(i=>[i.name,i.sets.length]))}),el('button',{id:'wfix',textContent:'Edit',onclick(){fixing=true;ed=null;draw()}}),el('button',{id:'wplan',textContent:'Save as a plan',onclick:()=>C.plans.add({name:w.name,items:w.items.map(i=>({name:i.name,sets:i.sets.length,reps:i.sets[0].r})),created:new Date().toISOString()}).then(()=>toast('Saved to your plans'),fail)}),el('button',{id:'wdel',className:'del',textContent:'Delete',onclick(){show('gym','history');drop('workouts',w,'Workout deleted')}})));return out;
 }
-function lineChart(pts,say,least=4){const sc=scale(Math.min(...pts.map(p=>p.v)),Math.max(...pts.map(p=>p.v)),least),n=pts.length,X=i=>(i+.5)/n*100,Y=v=>(v-sc.a)/(sc.b-sc.a)*100,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),ln=document.createElementNS(ns,'polyline'),every=Math.ceil(n/6);
+function lineChart(pts,say,least=4,tick={day:'numeric',month:'short'},full={weekday:'short',day:'numeric',month:'long',year:'numeric'},zero=false){const sc=scale(Math.min(...pts.map(p=>p.v),...(zero?[0]:[])),Math.max(...pts.map(p=>p.v),...(zero?[0]:[])),least),n=pts.length,X=i=>(i+.5)/n*100,Y=v=>(v-sc.a)/(sc.b-sc.a)*100,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),ln=document.createElementNS(ns,'polyline'),every=Math.ceil(n/6);
   svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');ln.setAttribute('points',pts.map((p,i)=>`${X(i)},${100-Y(p.v)}`).join(' '));ln.setAttribute('vector-effect','non-scaling-stroke');ln.style.cssText='fill:none;stroke:var(--in);stroke-width:2px;stroke-linejoin:round;stroke-linecap:round';svg.append(ln);
   const dots=(n<=40?pts.map((p,i)=>[p,i]):[[pts.at(-1),n-1]]).map(([p,i])=>{const d=el('span',{className:'dot'});d.style.left=X(i)+'%';d.style.bottom=Y(p.v)+'%';return d});
-  return plot(sc,pts.map((p,i)=>hint(el('div',{id:'lc'+i,className:'col'},...((n-1-i)%every?[]:[el('em',{textContent:fmt(p.d,{day:'numeric',month:'short'})})])),fmt(p.d,{weekday:'short',day:'numeric',month:'long',year:'numeric'}),p.tip)),[svg,...dots],say)}
+  return plot(sc,pts.map((p,i)=>hint(el('div',{id:'lc'+i,className:'col'},...((n-1-i)%every?[]:[el('em',{textContent:fmt(p.d,tick)})])),fmt(p.d,full),p.tip)),[svg,...dots],say)}
 function progressView(){
   const done=finished();if(!done.length)return[empty('Finish a workout and your progress shows up here.')];
   const seen=new Map();for(const w of done)for(const i of w.items){const k=lkey(i.name),x=seen.get(k)||seen.set(k,{name:i.name,days:[]}).get(k);x.days.push({d:w.date,sets:i.sets})}
@@ -1130,8 +1225,8 @@ async function connect(){
   const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=await user?.id();
   if(!db||!id){clearTimeout(late);return note("Your journal can't be loaded here. Close this window and open it again.")}
   J=db.collection(`data/users/${id}/lists/journal`);T=db.collection(`data/users/${id}/lists/tasks`);
-  for(const k of['projects','goals','lines','wishes','spend','debts','workouts','plans','bodies','ideas'])C[k]=db.collection(`data/users/${id}/lists/${k}`);
-  const live=()=>{if(ready&&tReady&&['projects','goals','lines','wishes','spend','debts','workouts','plans','bodies','ideas'].every(k=>up[k])){clearTimeout(late);note('')}},dead=e=>{console.error(e);clearTimeout(late);note('The connection to your journal was lost. Reopen the app to carry on.');ready=false;$('text').readOnly=true};
+  for(const k of['projects','goals','lines','wishes','spend','debts','workouts','plans','bodies','ideas','fixed'])C[k]=db.collection(`data/users/${id}/lists/${k}`);
+  const live=()=>{if(ready&&tReady&&['projects','goals','lines','wishes','spend','debts','workouts','plans','bodies','ideas','fixed'].every(k=>up[k])){clearTimeout(late);note('')}},dead=e=>{console.error(e);clearTimeout(late);note('The connection to your journal was lost. Reopen the app to carry on.');ready=false;$('text').readOnly=true};
   J.onSnapshot(s=>{
     entries=Object.fromEntries(s.docs.map(d=>[d.id,String(d.data().text??'')]));
     if(!s.metadata.fromCache&&!ready){ready=true;
@@ -1146,6 +1241,7 @@ async function connect(){
   C.lines.onSnapshot(s=>{lines=s.docs.map(d=>{const x=d.data();return{id:d.id,pot:str(x.pot),name:str(x.name),limit:num(x.limit),created:str(x.created)}});got('lines',s)},dead);
   C.wishes.onSnapshot(s=>{wishes=s.docs.map(d=>{const x=d.data();return{id:d.id,title:str(x.title),price:num(x.price),cat:str(x.cat),due:str(x.due),bought:str(x.bought),created:str(x.created)}});got('wishes',s)},dead);
   const set=q=>({id:str(q?.id)||newId(),w:Number.isFinite(q?.w)?q.w:null,r:Number.isFinite(q?.r)?q.r:null,ok:!!q?.ok}),arr=v=>Array.isArray(v)?v:[];
+  C.fixed.onSnapshot(s=>{fixed=s.docs.map(d=>{const x=d.data(),ym=v=>/^\d{4}-\d\d$/.test(v)?v:'';return{id:d.id,title:str(x.title),amount:num(x.amount),every:['month','year','once'].includes(x.every)?x.every:'month',day:Math.min(31,Math.max(1,num(x.day)||1)),from:ym(x.from),until:ym(x.until),then:Number.isFinite(x.then)?num(x.then):null,thenFrom:ym(x.thenFrom),group:str(x.group)||'Other',match:str(x.match),covers:arr(x.covers).map(str),ukey:str(x.ukey),created:str(x.created)}});got('fixed',s)},dead);
   C.ideas.onSnapshot(s=>{ideas=s.docs.map(d=>{const x=d.data();return{id:d.id,text:str(x.text),cat:str(x.cat),by:str(x.by),done:str(x.done),created:str(x.created)}});got('ideas',s)},dead);
   C.workouts.onSnapshot(s=>{workouts=s.docs.map(d=>{const x=d.data();return{id:d.id,date:str(x.date)||today(),name:str(x.name)||'Workout',start:str(x.start),end:str(x.end),done:str(x.done),note:str(x.note),items:arr(x.items).map(i=>({id:str(i?.id)||newId(),name:str(i?.name),sets:arr(i?.sets).map(set)}))}});got('workouts',s)},dead);
   C.plans.onSnapshot(s=>{plans=s.docs.map(d=>{const x=d.data();return{id:d.id,name:str(x.name),created:str(x.created),items:arr(x.items).map(i=>({name:str(i?.name),sets:num(i?.sets)||3,reps:num(i?.reps)||10}))}});got('plans',s)},dead);
@@ -1156,6 +1252,7 @@ async function connect(){
     if(!s.metadata.fromCache&&!up[k]){up[k]=true;live()}
     const l=$('link'),v=l.value||l.dataset.want||'';fillLinks(l,v);if(l.value)delete l.dataset.want;draw()},dead);
 }
+function planText(){return'\n\n## Commitments\n\n'+fixed.map(f=>`- ${f.title}: ${rand(f.amount)}, ${f.every==='month'?'every month on day '+f.day:f.every==='year'?'every year in '+fmt(f.from+'-01',{month:'long'}):'once in '+f.from}${f.then!=null?`, ${rand(f.then)} from ${f.thenFrom}`:''}${f.until?', until '+f.until:''} (${f.group})`).join('\n')}
 function gymText(){return'\n\n## Gym\n\n'+finished().map(w=>`- ${w.date}, ${w.name}: ${w.items.map(i=>`${i.name} ${i.sets.map(setText).join(', ')}`).join('; ')}${w.note?' ('+w.note.replace(/\n/g,' ')+')':''}`).join('\n')+'\n\n## Body weight\n\n'+[...bodies].sort((a,b)=>b.id.localeCompare(a.id)).map(x=>`- ${x.id}: ${kgs(x.kg)}`).join('\n')}
 function budgetText(){
   const pots=[['income','Income'],['move','Between my own banks, not counted'],...debts.map(d=>['d:'+d.id,`Debt: ${d.title}, ${rand(owed(d))} owed at ${d.rate}%, ${rand(d.pay)} a month`]),['month','Monthly budget'],...P.projects.map(p=>['p:'+p.id,'Budget: '+p.title]),['wish','Wish list']],cat=x=>lines.find(l=>l.id===x.cat)?.name||'No category';
@@ -1166,7 +1263,7 @@ async function extras(){
   claude.use('sample').then(f=>ask=f).catch(console.error);
   const dl=await claude.use('downloads');
   if(dl){$('export').hidden=false;$('export').onclick=async()=>{if(!ready||!tReady)return toast('Still loading. Try again in a moment.');
-    const days=Object.keys(entries).filter(d=>textOf(d).trim()).sort(),md='# The Grind\n\n## Tasks\n\n'+tasks.map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (due '+x.due+')':''}${x.done?' (finished '+x.done+')':''}${find(x.link)?' (for '+find(x.link).title+')':''}`).join('\n')+['goals','projects'].map(k=>`\n\n## ${k==='goals'?'Goals':'Home projects'}\n\n`+P[k].map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (by '+x.due+')':''}${P.goals.find(g=>g.id===x.goal)?' (towards '+P.goals.find(g=>g.id===x.goal).title+')':''}${x.note?'\n  '+x.note.replace(/\n/g,'\n  '):''}`).join('\n')).join('')+budgetText()+gymText()+ideaText()+'\n\n## Journal\n\n'+days.map(d=>`### ${d}\n\n${textOf(d)}`).join('\n\n')+'\n';
+    const days=Object.keys(entries).filter(d=>textOf(d).trim()).sort(),md='# The Grind\n\n## Tasks\n\n'+tasks.map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (due '+x.due+')':''}${x.done?' (finished '+x.done+')':''}${find(x.link)?' (for '+find(x.link).title+')':''}`).join('\n')+['goals','projects'].map(k=>`\n\n## ${k==='goals'?'Goals':'Home projects'}\n\n`+P[k].map(x=>`- [${x.done?'x':' '}] ${x.title}${x.due?' (by '+x.due+')':''}${P.goals.find(g=>g.id===x.goal)?' (towards '+P.goals.find(g=>g.id===x.goal).title+')':''}${x.note?'\n  '+x.note.replace(/\n/g,'\n  '):''}`).join('\n')).join('')+budgetText()+planText()+gymText()+ideaText()+'\n\n## Journal\n\n'+days.map(d=>`### ${d}\n\n${textOf(d)}`).join('\n\n')+'\n';
     try{await dl.save({filename:`the-grind-${today()}.md`,data:md})}catch(e){console.error(e)}}}
 }
 async function desktopApp(){
