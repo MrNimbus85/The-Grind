@@ -73,7 +73,7 @@ function read(text,places,past=[],now=new Date()){
   const loan=/credit card|kredietkaart|home loan|personal loan|vehicle finance|instal?ment sale|loan (account|statement)|store account|student loan|revolving/.test(low.slice(0,2500))&&/interest rate|minimum (payment|amount)|instal?ment|credit limit|outstanding/.test(low);
   got.open=signed(near(text,/opening balance|(?:balance )?brought forward|previous balance|vorige saldo|openingsaldo/gi));got.close=signed(near(text,/closing balance|(?:balance )?carried forward|current balance|new balance|sluitingsaldo/gi));
   const rows=rowsOf(text,end);let best={hits:-1};
-  for(const flip of[false,true])for(const open of new Set([got.open,null])){const f=follow(rows,open,flip);if(f.hits>best.hits)best=f}
+  for(const flip of[false,true])for(const open of new Set([got.open,null])){const f=follow(rows,open,flip);if(f.hits>best.hits)best={...f,flip}}
   const signs=new Set(rows.map(r=>r.am[0].mark).filter(Boolean)),plain=signs.has('cr')||signs.has('pos')?'out':signs.has('neg')||signs.has('dr')?'in':'';
   const running=rows.length&&best.hits>=Math.max(1,Math.floor((rows.length-1)*.5));
   rows.forEach((r,i)=>{
@@ -87,6 +87,8 @@ function read(text,places,past=[],now=new Date()){
     const type=/credit card|kredietkaart/.test(low)?'Credit card':/home loan/.test(low)?'Home loan':/vehicle|instal?ment sale/.test(low)?'Vehicle':/store account/.test(low)?'Store account':/student/.test(low)?'Student loan':'Personal loan',bank=text.match(/\b(FNB|First National Bank|Absa|Nedbank|Standard Bank|Capitec|Discovery Bank|Investec|TymeBank|African Bank|WesBank|MFC|SA Home Loans|RCS|Truworths|Edgars|Mr Price)\b/i);
     got.kind=type.toLowerCase()+' statement';if(bal?.c)got.debt={name:[bank?.[1],type.toLowerCase()].filter(Boolean).join(' '),type,balance:bal.c/100,rate:rate?+rate[1].replace(',','.'):null,payment:pay?.c?pay.c/100:null,date:end};
     return got}
+  if(running){const k=best.flip?0:rows.length-1,f=best.out[k];if(f?.s)got.last={date:rows[k].date,balance:f.bal/100}}
+  if(!got.last&&rows.length&&got.open!=null&&got.close!=null&&got.close-got.open===got.items.reduce((t,x)=>t+Math.round(x.amount*100)*(x.dir==='in'?1:-1),0))got.last={date:rows.map(r=>r.date).sort().at(-1),balance:got.close/100};
   if(rows.length>=2){got.kind='bank statement';return got}
   got.items=[];got.open=got.close=null;
   const total=near(text,/total due|amount due|balance due|amount payable|total payable|te betaal/gi)||near(text,/grand total|total(?: \(?incl[^\n\d]{0,12})?|totaal/gi),head=text.split('\n').map(l=>l.trim()).find(l=>/\p{L}{3}/u.test(l)&&!/invoice|receipt|statement|quote|page|date/i.test(l)&&l.length<60),who=head?clean(head):'';
